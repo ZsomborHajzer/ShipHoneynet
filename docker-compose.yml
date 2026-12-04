@@ -1,0 +1,211 @@
+networks:
+  vdr_local:
+  cowrie_local:
+  tanner_local:
+
+volumes:
+  cowrie_logs:
+
+services:
+  suricata:
+    image: jasonish/suricata:latest
+    container_name: suricata
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_NICE
+    volumes:
+      - ./logs:/var/log/suricata
+      - ./suricata.yaml:/etc/suricata/suricata.yaml
+    command: ["-c", "/etc/suricata/suricata.yaml", "-i", "enp0s18", "not port 22222"]
+
+    stdin_open: true
+    tty: true
+
+
+# Tanner Redis Service
+  tanner_redis:
+    build: tanner/docker/redis/.
+    container_name: tanner_redis1
+    restart: always
+    stop_signal: SIGKILL
+    tty: true
+    networks:
+     - tanner_local
+    image: "mushorg/redis:latest"
+    read_only: true
+
+# PHP Sandbox service
+  tanner_phpox:
+    build: tanner/docker/phpox/.
+    container_name: tanner_phpox1
+    restart: always
+    stop_signal: SIGKILL
+    tty: true
+    networks:
+     - tanner_local
+    image: "mushorg/phpox:latest"
+    read_only: true
+    tmpfs: "/tmp"
+
+# Tanner API Service
+  tanner_api:
+    build: tanner/docker/tanner/.
+    environment:
+      - PATH=/opt/tanner/tanner-env/bin/:$PATH
+    container_name: tanner_api1
+    restart: always
+    stop_signal: SIGKILL
+    tmpfs:
+     - /tmp/tanner:uid=65534,gid=65534
+     - /var/log/tanner:uid=65534,gid=65534
+    tty: true
+    networks:
+     - tanner_local
+    image: "mushorg/tanner:latest"
+    read_only: true
+    command: tannerapi
+    depends_on:
+     - tanner_redis
+
+# Tanner WEB Service
+  tanner_web:
+    build: tanner/docker/tanner/.
+    environment:
+      - PATH=/opt/tanner/tanner-env/bin/:$PATH
+    container_name: tanner_web1
+    restart: always
+    stop_signal: SIGKILL
+    tmpfs:
+     - /tmp/tanner:uid=65534,gid=65534
+     - /var/log/tanner:uid=65534,gid=65534
+    tty: true
+    networks:
+     - tanner_local
+    ports:
+     - "8091:8091"
+    image: "mushorg/tanner:latest"
+    command: tannerweb
+    read_only: true
+    depends_on:
+     - tanner_redis
+
+# Tanner Service
+  tanner:
+    build: tanner/docker/tanner/.
+    environment:
+      - PATH=/opt/tanner/tanner-env/bin/:$PATH
+    container_name: tanner
+    restart: always
+    stop_signal: SIGKILL
+    tmpfs:
+     - /tmp/tanner:uid=65534,gid=65534
+     - /var/log/tanner:uid=65534,gid=65534
+     - /opt/tanner/files:uid=65534,gid=65534
+    tty: true
+    networks:
+     - tanner_local
+    ports:
+     - "8090:8090"
+    image: "mushorg/tanner:latest"
+    command: tanner
+    read_only: true
+    depends_on:
+     - tanner_api
+     - tanner_web
+     - tanner_phpox
+
+## Snare Service
+  snare:
+    container_name: snare
+    build: snare/.
+    restart: always
+    tmpfs:
+      - /tmp/snare:uid=2000,gid=2000
+    depends_on:
+     - tanner
+    tty: true
+    networks:
+     - tanner_local
+    image: snare
+    volumes:
+     - ./data/snare:/snare
+
+#/data/snare:/snare
+#     - type: bind
+#       source: /data/snare
+#       target: /snare
+
+    ports:
+     - "80:80"
+    #command: >
+    #  snare --tanner tanner --debug true --auto-update false --server-header "Micro Digital Web Server" --host-ip 0.0.0.0 --port 80 --page-dir cobham
+
+
+  vdr_player:
+    container_name: vdr_player
+    build: ../HoneyShipv01/vdr/vdr_player/.
+    image: vdr_player:24
+    restart: always
+    networks:
+      - vdr_local
+    ports:
+      - "50100:50100"
+    healthcheck:
+      test: netstat -ltn | grep -c 50100 # check if port 2947 is opened
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  vdr_receiver:
+    container_name: vdr_receiver
+    build: ../HoneyShipv01/vdr/vdr_receiver/.
+    restart: always
+    depends_on:
+      - vdr_player
+    networks:
+      - vdr_local
+    image: vdr_receiver:1
+    tmpfs:
+      - /tmp/vdr:uid=2000,gid=2000
+    volumes:
+      - ./data/snare/pages:/app/pages
+
+
+# P0f service
+#  p0f:
+#    container_name: p0f
+#    restart: always
+#    depends_on:
+#        - snare
+#        condition: service_healthy
+#    network_mode: "host"
+#    image: ghcr.io/telekom-security/p0f:24.04.1
+#    pull_policy: always
+#    read_only: true
+#    volumes:
+#      - type: bind
+#        source: .data/p0f/log
+#        target: /var/log/p0f
+#     - .data/p0f/log:/var/log/p0f
+# Cowrie service
+
+
+#  cowrie:
+#    image: cowrie/cowrie:latest
+#    container_name: cowrie
+#    networks:
+#      - cowrie_local
+#    ports:
+#      - "2222:2222"
+#      - "2223:2223"
+#    volumes:
+#      - type: bind
+#        source: cowrie_logs
+#        target: /cowrie/cowrie-git/var/log/cowrie
+#      - ./data/cowrie_logs:/cowrie/cowrie-git/var/log/cowrie
+#      - ./cowrie.cfg:/cowrie/cowrie-git/etc/cowrie.cfg:ro
+#      - ./userdb.txt:/cowrie/cowrie-git/etc/userdb.txt:ro
+
+
