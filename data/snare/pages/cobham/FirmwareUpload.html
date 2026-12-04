@@ -1,0 +1,57 @@
+<html>
+<title>Firmware Upgrade</title>
+
+<head>
+<link href='css/main.css' rel='stylesheet' type='text/css'>
+<script type='text/javascript' src='js/fwUpload.js'></script>
+<script type='text/javascript' src='js/swdn.js'></script>
+<script type='text/javascript' src='js/cfgDnUp.js'></script>
+<script type='text/javascript' src='js/jquerymin.js'></script> 
+<script type='text/javascript'>
+
+function toggleDiv(){
+ 
+    if(document.getElementById('photolayer').style.display == 'none'){
+        document.getElementById('photolayer').style.display = 'block';
+    }else{
+        document.getElementById('photolayer').style.display = 'none';
+    }
+
+  }
+</script> 
+ 
+</head>
+<body onLoad='if(parent.parent.loginCtl()){init(1);}'>
+<form id="uploadform" name="uploadform" METHOD=POST ENCTYPE="multipart/form-data"  ACTION="/cgi-bin/fileUpload">
+<table class='tb'>
+  <tr><td colspan='4'>&nbsp;</td></tr>
+  <tr><td align='center' colspan='4'><h1>Firmware Upgrade</h1></td></tr>
+  <tr><td align='left' colspan='4'><h3>Download Firmware</h3></td></tr>
+  <tr><td align='left'><button type='button' class='btnsm' id='checkswbtn' name='checkswbtn' onClick='checkDnSw(0);'>Check</button>&nbsp;Check the latest upgrade</td></tr> 
+</table>
+<div id='swUpgradeLst' name='swUpgradeLst'></div>
+<p>
+<hr class='grnhr'>
+<table class='tb'>
+  <tr><td align='left' colspan='4'><h3>Upload Firmware</h3></td></tr>
+  <tr><td>&nbsp;</td></tr>
+  <tr><td colspan='4'><span style='font-family: Tahoma; color: red'>Uploading firmware will change the INI parameters of this antenna. To revert back to this antenna configuration, DOWNLOAD and <br>SAVE the current INI file.</span><button type='button' class='btnmd0' id='dnbtn' name='dnbtn' onClick='downloadCfg();'>Download</button></td></tr>
+  <tr><td>&nbsp;</td></tr>
+  <tr><td>&nbsp;</td></tr>
+  <tr><td align='right'>File to upload </td>
+      <td><INPUT TYPE='file' id='uploadfile' name='uploadfile'></td>
+      <td colspan='1' align='left'>&nbsp;<input type='submit' id='uploadbtn' name='uploadbtn' value='Upload' /></td>
+  </tr>
+  <tr><td>&nbsp;</td></tr>
+</table>
+
+<div id='status'></div>
+<div id='rebootbtn'>
+<table class='tb'><tr><td align='left'><button type='button' class='btnlg' onClick='startReboot();'>Reboot System</button></td></tr></table>
+</div>	
+<div id='uploaddone'></div>
+<iframe id='uploadtarget' name='uploadtarget'  style='display: none;' />
+</form>
+</body>
+
+</html>

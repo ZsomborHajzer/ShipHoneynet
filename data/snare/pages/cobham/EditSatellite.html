@@ -1,0 +1,135 @@
+<html>
+<title>Edit Satellite</title>
+
+<head>
+<link href='css/main.css' rel='stylesheet' type='text/css'>
+<script type='text/javascript' src='js/disablePageBtn.js'></script>
+<script type='text/javascript' src='js/bandLoHtml.js'></script>
+<script type='text/javascript' src='js/satSearch.js'></script>
+<script type='text/javascript' src='js/graySecRefl.js'></script>
+<script type='text/javascript' src='js/satEdit.js'></script>
+</head>
+<body class='bodyfont' onLoad='if (parent.parent.hasLogin()){init();}'>
+<form name='satform'>
+<table class='tb'>
+<tr>
+    <td>
+	    <table cellspacing='0' cellpadding='0'>
+		   <tr><td align='left' colspan='2'><h3>Edit Satellite</h3></td></tr>
+		   <tr>
+                <td align='right' colspan='1'>Satellite Name&nbsp;</td>
+        	    <td align='left' colspan='1'><input id='satname' name='satname' value='' size='25' maxlength='30'></td>
+       	   </tr>
+		   <tr>	    
+				<td align='right' colspan='1'>Longitude&nbsp;</td>
+        	    <td align='left' colspan='1'><input id='satlongt' name='satlongt' value='' size='5' maxlength='5'>
+        		   <select id='satsphere' name='satsphere'>
+            			<option value='E'>E</option>
+            			<option value='W'>W</option>
+        		   </select>
+				   <input type='hidden' id='satsphereSel' name='satsphereSel' value=''>
+        	   </td>
+			</tr>
+			<tr>   
+        		<td align='right'>Frequency&nbsp;</td>
+        	    <td align='left'><input id='freq' name='freq' value='' size='10' maxlength='10'>&nbsp;MHz</td>
+        	</tr>
+			<tr>
+			   <td align='right'>Skew&nbsp;</td>
+	           <td align='left'><input id='skew' name='skew' value='' size='10' maxlength='5'>&nbsp;deg</td>
+			</tr>
+		</table>
+	</td> 
+	<td>
+	    <table cellspacing='0' cellpadding='0'>
+		   <tr><td align='left' colspan='2'>&nbsp;</td></tr>
+		   <tr><td align='left' colspan='2'>&nbsp;</td></tr>
+		   <tr><td align='left' colspan='2'>&nbsp;</td></tr>
+		   <tr>
+         	    <td align='right' >Search Pattern&nbsp;</td>
+                <td align='left'>
+             	    <select id='spattern' name='spattern'>
+             		    <option value='INCLINED'>Inclined</option>
+             			<option value='SKY_SEARCH'>Sky Search</option>
+             			<option value='SPIRAL'>Spiral</option>
+             		</select>
+					<input type='hidden' id='spatternSel' name='spatternSel' value=''>
+                </td>
+		     </tr>
+			 <tr>
+         	    <td align='right'>Tx Polarity&nbsp;</td>
+         	    <td align='left'>
+         	        <select id='txpol' name='txpol'>
+             			<option value='H'>HORZ</option>
+             			<option value='V'>VERT</option>
+             			<option value='L'>LHCP</option>
+             			<option value='R'>RHCP</option>
+             		</select>
+				    <input type='hidden' id='txpolSel' name='txpolSel' value=''>
+             	</td>
+		     </tr>
+             <tr>
+			    <td align='right'>Band&nbsp;</td>
+				<td align='left'>
+         		   <div id='bandlnbdiv' name='bandlnbdiv'></div>
+				    <input type='hidden' id='bandSel' name='bandSel' value=''>
+        			<input type='hidden' id='lnblo1' name='lnblo1' value='10.000'>
+        		    <input type='hidden' id='lnblo1e' name='lnblo1e' value='ON'>		
+                    <input type='hidden' id='lnblo2' name='lnblo2' value='10.750'>
+        		    <input type='hidden' id='lnblo2e' name='lnblo2e' value='ON'>		
+                    <input type='hidden' id='lnblo3' name='lnblo3' value='11.300'>
+        		    <input type='hidden' id='lnblo3e' name='lnblo3e' value='ON'>	 
+                    <input type='hidden' id='lnblo4' name='lnblo4' value='9.750'>
+        		    <input type='hidden' id='lnblo4e' name='lnblo4e' value='ON'>
+		
+				  </td>
+         	</tr>
+			<tr>
+			    <td align='right'>Reflector&nbsp;</td>
+         	    <td colspan=1 align='left'><input type='radio' id='selant' name='selant' value='PRIMARY_REFLECTOR'> Primary &nbsp; <input type='radio' id='selant' name='selant' value='SECONDARY_REFLECTOR'>Secondary</td>
+			    <input type='hidden' id='selantClk' name='selantClk' value=''>
+				<input type='hidden' id='numRefl' name='numRefl' value=''>	
+			</tr>
+			<tr>
+		      <td align='right'>Rx&nbsp;</td>
+	          <td colspan=1 align='left'><input type='radio' id='lnb' name='lnb' value='XPOL'> XPol &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <input type='radio' id='lnb' name='lnb' value='COPOL'>CoPol</td>
+              <input type='hidden' id='lnbClk' name='lnbClk' value=''>
+			</tr>
+		  
+		</table>
+	</td> 
+	<td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+</tr>	
+<tr>	 
+     <td align='left'><button type='button' id='savebtn' name='savebtn' class='btnsm' onClick='saveSatData(0);'>Save</button></td>
+	 <td colspan=2>&nbsp;</td>
+</tr> 
+<tr>	 
+     <td align='left'><button type='button' id='delbtn' name='delbtn' class='btnmd' onClick='delSat();'>Remove</button></td>
+	 <td colspan=2>&nbsp;</td>
+</tr> 
+</table>
+<div id="saveprogress" class="saveprogress" style="display:none; position:absolute; left:155px; top:50px; width:250px; background-color:#E0F8F7;">
+    <table width='250px'>
+	  <tr><td>&nbsp;</td></tr>
+      <tr><td align='center'><img id='inprogress_img' src='image/progress.gif'>&nbsp;</td></tr>
+	  <tr><td>&nbsp;</td></tr>
+	  <tr><td align='center'><h3>Saving.........Please Wait</h3></td></tr>
+	  <tr><td>&nbsp;</td></tr>
+    </table>
+</div>
+<div id="submitprog" class="submitprog" style="display:none; position:absolute; left:155px; top:50px; width:250px; background-color:#E0F8F7;">
+    <table width='250px'>
+	  <tr><td>&nbsp;</td></tr>
+      <tr><td align='center'><img id='inprogress_img' src='image/progress.gif'>&nbsp;</td></tr>
+	  <tr><td>&nbsp;</td></tr>
+	  <tr><td align='center'><h3>Removing.........Please Wait</h3></td></tr>
+	  <tr><td>&nbsp;</td></tr>
+    </table>
+</div>
+<script type='text/javascript'>parent.parent.loginCtl();</script>
+</form>
+</body>
+
+</html>
+

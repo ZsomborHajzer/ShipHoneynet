@@ -1,0 +1,28 @@
+<html>
+<title>Unit Reboot</title>
+<head>
+<link href='css/main.css' rel='stylesheet' type='text/css'>
+<script type='text/javascript' src='js/rebootUnit.js'></script>
+</head>
+<body>
+<form id='rebootform' name='rebootform'>
+<table class='tb'>
+  <tr><td colspan='4'>&nbsp;</td></tr>
+  <tr><td align='left' colspan='4'><h3>Reboot</h3></td></tr>
+  <tr><td align='left'><button type='button' class='btnxlg' onClick='rebootAll();'>Reboot All</button>&nbsp;Click to reboot both GMXP and GICU</td></tr> 
+  <tr><td colspan='4'>&nbsp;</td></tr>
+</table>
+  
+<hr class='grnhr'>
+<table class='tb'>
+  <tr><td align='left' colspan='4'><h3>Reset CM</h3></td></tr>
+  <tr><td align='left'><button type='button' class='btnxlg' onClick='rebootUnit(1);'>Soft Reset</button>&nbsp;Click to soft reset CM</td></tr> 
+  <tr><td align='left'><button type='button' class='btnxlg' onClick='rebootUnit(2);'>Diagnostic Reset</button>&nbsp;Click to diagnose CM</td></tr> 
+  <tr><td align='left'><button type='button' class='btnxlg' onClick='rebootUnit(3);'>Factory Default</button>&nbsp;Click to reset CM factory default</td></tr> 
+  <tr><td colspan='4'>&nbsp;</td></tr>
+</table>
+<div id="submitprog" class="submitprog" style="display:none; position:absolute; left:155px; top:215px; width:400px; background-color:#E0F8F7;"></div>
+<script type='text/javascript'>parent.parent.loginCtl();</script>
+</form>
+</body>
+</html>

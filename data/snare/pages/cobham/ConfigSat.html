@@ -1,0 +1,67 @@
+<html>
+<head>
+    <link href='css/main.css' rel='stylesheet' type='text/css'>
+	<script type='text/javascript' src='js/disablePageBtn.js'></script>
+	<script type='text/javascript' src='js/satSearch.js'></script>
+	<script type='text/javascript' src='js/satCfg.js'></script>
+	<script type='text/javascript'>
+   
+         var showAddSatPerformed = false;
+     
+         function hideAddSat(){
+      	    document.getElementById('addNewSat').style.visibility = 'hidden';
+      	    showAddSatPerformed=false; 
+         }
+      	  
+         function showAddSat(){
+      	    document.getElementById('satcfgview').src='AddSatellite.html';   
+         }
+      	   	
+   </script>
+</head>
+<body class='bodyfont' onLoad='if(parent.hasLogin()){init();}'>
+<form>  
+<div id="parentlinks" style="display:block;">
+<table class='tb' cellspacing='0' cellpadding='0'>
+<tr><td>&nbsp;</td></tr>
+<tr><td align='center' colspan='6'><h1>Satellite Configuration</h1></td></tr>
+<tr><td align='center' colspan='6'>
+  <input type='hidden' id='satLongtNamesSel' name='satLongtNamesSel' value=''>
+  <input type='hidden' id='selSat' name='selSat' value=''>
+</td></tr>
+</table>
+<div id='satNameList' name='satNameList'></div>
+<table>
+   <tr><td colspan=4> <input type='hidden' id='selSat' name='selSat' value=''></td></tr>
+   <tr><td align='right' colspan=2>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+       <td align='left' colspan=6>If you do not see a dropdown list or your desired satellite is not in the dropdown list, click&nbsp; 
+	      <button type='button' class='btn' onClick='showAddSat();'>Add Satellite</button>&nbsp;<br>to add a satellite
+       </td>
+  </tr>
+</table>
+</div>
+<div id='addNewSat'></div>
+<hr class='grnhr'>
+<table> 
+       <tr>
+          <td align='left' colspan='8'> 
+              <IFRAME 
+                  SRC='Blank.html'
+ 		          ID='satcfgview'
+                  NAME='satcfgview'
+                  WIDTH=850 HEIGHT=550
+                  FRAMEBORDER=0  
+                  MARGINWIDTH=1
+                  MARGINHEIGHT=1
+                  SCROLLING=NO
+                  allowtransparency=true
+               >
+               </IFRAME>   
+         </td>
+      </tr> 
+</table>
+<script type='text/javascript'>parent.loginCtl();</script>
+</form>  
+</body>
+</html>
+
