@@ -1,0 +1,236 @@
+<!DOCTYPE html PUBLIC '-//W3C//DTD XHTML 1.0 Strict//EN' 'http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd' >
+<html xmlns='http://www.w3.org/1999/xhtml' xml:lang='en' lang='en'>
+<head>
+    <title>MXP menu</title>
+    <link href='css/main.css' rel='stylesheet' type='text/css'>
+	<script type='text/javascript' src='js/common.js'></script>
+	<script type='text/javascript' src='js/hasLogin.js'></script>
+	<script type='text/javascript' src='js/userLogin.js'></script>
+	<script type='text/javascript' src='js/serverdn.js'></script>
+	<script type='text/javascript' src='js/headerCommon.js'></script>
+	<script type='text/javascript' src='js/trackOps.js'></script>
+</head>
+<body class='bodybgcolor bodyfont' onLoad='hasLogin();'>
+<form name='menuform' method='Post'>
+<table class='tbtop' cellspacing='5' cellpadding='0'>
+    <tr>
+        <td colspan=1><img src='image/seatel_cobham_logo.png'></td>
+		<td valign='center' align='right' class='headbarlg' colspan=1 rowspan=2>
+		  
+		   <IFRAME 
+                 SRC='LiveAnt.html'
+		         ID='liveantview'
+                 NAME='liveantview'
+				 WIDTH=410
+                 HEIGHT=130
+                 FRAMEBORDER=0  
+                 MARGINWIDTH=1
+                 MARGINHEIGHT=1
+                 SCROLLING=NO
+                 allowtransparency=true
+              >
+              </IFRAME>   
+		</td>
+		<td valign='center' align='right' colspan=1> 
+              <IFRAME 
+                 SRC='HeaderBar.html'
+		         ID='headerview'
+                 NAME='headerview'
+				 WIDTH=270
+                 HEIGHT=70
+                 FRAMEBORDER=0  
+                 MARGINWIDTH=1
+                 MARGINHEIGHT=1
+                 SCROLLING=NO
+                 allowtransparency=true
+              >
+              </IFRAME>   
+         </td>
+    </tr>
+	<tr>		
+        <td>
+           <table>
+  	        <tr><td class='headbarmd' align='left' valign='center' nowrap>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Log Id: User</td></tr>
+			<tr><td class='headbarmd' align='left' valign='center' nowrap>Ship Name: [CALVI]</td></tr>
+			<tr><td class='headbarmd' align='left' valign='center' nowrap><a HREF='javascript:logout();' class='linkwhite'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Logout</a></td></tr>
+          </table> 
+        </td>
+        
+        <td valign='center' align='right' class='headbarlg' colspan=1>Signal&nbsp;&nbsp;
+		
+             <IFRAME 
+                 SRC='SignalBar.html'
+		         ID='signalview'
+                 NAME='signalview'
+				 WIDTH=155
+                 HEIGHT=60
+                 FRAMEBORDER=0  
+                 MARGINWIDTH=1
+                 MARGINHEIGHT=1
+                 SCROLLING=NO
+                 allowtransparency=true
+              >
+              </IFRAME>   
+         </td>
+		
+    </tr>
+</table>
+
+<table class='tbbody'>
+   <tr>
+          <td valign='top' class='sideMenu'>
+	        
+               <table class='indextable'>
+			   
+			   	 <tr><td class='menu' colspan='2'>Track</td></tr>
+                 <tr>	 
+				     <td class='menuitemblank'></td>
+					 <td>
+				        <button type='button' id='trackonbtn' name='trackonbtn' class='btnsmlst' onClick='submitTrackOps(25);'>On&nbsp;</button>&nbsp;&nbsp;&nbsp;
+				        <button type='button' id='trackoffbtn' name='trackoffbtn' class='btnsmlst' onClick='submitTrackOps(26);'>Off</button>
+				     </td>
+	             </tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr>
+                   <td class='menu' colspan='2'>Configuration</td>
+                 </tr>
+				 <tr>
+                   <td class='menuitemblank'></td>
+                   <td class='menuitems'>
+                       <a id='link0' HREF='UserShpPosSet.html' TARGET='workspace' class='link'>Interfaces</a>
+                   </td>
+                 </tr>
+				 <tr><td>&nbsp;</td></tr>
+                 <tr>
+                   <td class='menu' colspan='2'>Status</td>
+                 </tr>
+                 <tr>
+				 <tr>
+                   <td class='menuitemblank'></td>
+                   <td class='menuitems'>
+                       <a id='link1' HREF='Graphics.html' TARGET='workspace' class='link'>Graphs</a>
+                   </td>
+                 </tr> 
+                 </tr>  
+				 <tr>
+                   <td class='menuitemblank'></td>
+                   <td class='menuitems'>
+                       <a id='link2' href='SysStatusGx.html' TARGET='workspace' class='link'>System</a>
+                   </td>
+                 </tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr>
+                   <td class='menu' colspan='2'>Tools</td>
+                 </tr>
+				 <tr>
+                   <td class='menuitemblank'></td>
+                   <td class='menuitems' nowrap>
+				        <a id='link3' HREF='PositionAntGx.html' TARGET='workspace' class='link'>Position Antenna</a>
+                   </td>
+                 </tr>
+                 <tr><td>&nbsp;</td></tr>
+				 <tr>
+                   <td class='menu' colspan='2'>Logs</td>
+                 </tr>
+                 <tr>
+                 </tr>  
+                 <tr>
+				   <td class='menuitemblank'></td>
+                   <td class='menuitems'>
+                       <a id='link4' HREF='Viewlog.html' TARGET='workspace' class='link'>Activity</a>
+				   <td>
+                 </tr>
+				 <tr>
+                   <td class='menuitemblank'></td>
+                   <td class='menuitems'>
+				      	<a id='link5' HREF='DataExport.html' TARGET='workspace' class='link'>Data Export</a>
+                   </td>
+                 </tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr>
+                   <td class='menu' colspan='2'>Others</td>
+                 </tr>
+                 <tr>
+                 </tr>
+                 <tr>
+				   <td class='menuitemblank'></td>
+                   <td class='menuitems' nowrap>
+                       <a id='link6' HREF='ChangePwd.html' TARGET='workspace' class='link'>Change Password</a>
+				   <td>
+                 </tr>
+				 <tr>
+				   <td class='menuitemblank'></td>
+                   <td class='menuitems' nowrap>
+				        <a id='link7' HREF='HelpFaqGx.html' TARGET='workspace' class='link'>Help</a>
+				   </td>
+                 </tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+				 <tr><td>&nbsp;</td></tr>
+               </table>
+       </td>
+	   
+       <td valign='top''>
+           <table class='maintable'>
+               <tr>
+                 <td>
+                     <IFRAME 
+                         SRC='SysStatusGx.html'
+						 ID='workspace'
+                         NAME='workspace'
+                         WIDTH='850' HEIGHT='695'
+                         FRAMEBORDER=0  
+                         MARGINWIDTH=1
+                         MARGINHEIGHT=1
+                         SCROLLING=NO
+                         allowtransparency=true
+                      >
+                      </IFRAME>
+                   </td>
+           	   </tr>
+           </table>
+        </td>
+		
+     </td>
+   </tr>
+	 
+</table>
+<table class='tbbtm' cellspacing='0' cellpadding='0'>
+<tr>
+<td align='left' id='footer'>Version number: 194 (Build:225444)</td>
+<td id='footer'>&nbsp;</td>
+<td align='center' id='footer'><script type='text/javascript'>document.writeln('Copyright &copy; '.concat((new Date()).getUTCFullYear()).concat(' Sea Tel'));</script></td>
+<td align='right' id='footer'><a href="http://support.seatel.com/" target='blank' class='linkblue'><img src="image/seatelicons25.png" /></a></td>
+</tr>
+</table>
+<div id="submitprog" class="submitprog" style="display:none; position:absolute; left:550px; top:415px; width:275px; background-color:#E0F8F7;">
+    <table width='250px'>
+	  <tr><td>&nbsp;</td></tr>
+      <tr><td align='center'><img id='inprogress_img' src='image/progress.gif'>&nbsp;</td></tr>
+	  <tr><td>&nbsp;</td></tr>
+	  <tr><td align='center' class='tracksmt'>Submitting.......Please Wait</td></tr>
+	  <tr><td>&nbsp;</td></tr>
+    </table>
+</div>
+<div id="serverdown" class="serverdown" style="display:none; position:absolute; left:400px; top:115px; width:450px; background-color:red">
+    <table width='450px'><tr><td align='center'><h3>Web server is down or rebooting.......Please wait for 2 minutes</h3></td></tr></table>
+</div>
+<INPUT type='hidden' id='myloginid' name='myloginid' value=''>
+<INPUT type='hidden' id='scheme' name='scheme' value='HTTP'>
+<INPUT type='hidden' id='syslock' name='syslock' value='OFF'>
+<INPUT type='hidden' id='poltype' name='poltype' value='LINEAR'>
+</form> 
+</body>
+</html>

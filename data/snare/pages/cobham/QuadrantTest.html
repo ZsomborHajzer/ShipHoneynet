@@ -1,0 +1,77 @@
+<html>
+<title>Four Quadrant Test</title>
+
+<head>
+<link href='css/main.css' rel='stylesheet' type='text/css'>
+<script type='text/javascript' src='js/toggleDiv.js'></script>
+<script type='text/javascript' src='js/moveAntCommon.js'></script>
+<script type='text/javascript' src='js/quadTest.js'></script>
+</head>
+<body class='bodyfont'; onLoad='disableOpsBtn();'>
+<form name='quadrantform'>
+<p>
+<h1 align='center'><font size='5' face='Tahoma'>Four Quadrant Test</font></h1>
+<input type='radio' id='testmode' name='testmode' value='MANUAL' checked onClick='toggleMode();'><font size="3" face="Tahoma">Manual</font>&nbsp;<input type='radio' id='testmode' name='testmode' value='AUTO' disabled onClick='toggleMode();'> <font size="3" face="Tahoma">Auto</font>
+<div id="selmode" name='seltmode'>
+<table class='tb' width='100%' align='center'>
+   <tr>
+        <td>
+            <table cellspacing='0' cellpadding='0'>
+                <tr><td><input type='hidden' id='tracking' name='tracking' value='ON'></td>
+				   <td align='left'><script type='text/javascript'>var trackingStatus=document.getElementById('tracking').value;if (trackingStatus != null && trackingStatus=='OFF'){ document.writeln("<button type='button' id='offbtn' name='offbtn' class='btnmd0' disabled>Track Off</button>");}else{document.writeln("<button type='button' id='offbtn' name='offbtn' class='btnmd0' onClick='goSubmit(1);'>Track Off</button>");}</script></td>
+			    </tr>
+             </table>
+         </td>
+         <td>
+        	 <table cellspacing='0' cellpadding='0'>
+  		         <tr>	
+                    <td align='center'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>  
+                	<td align='center' valign='center'><button type='button' id='leftbtn' name='leftbtn' class='btnsqr' onClick='goSubmit(3);' onmousedown='handleMouseDown(3);'  onmouseup='handleMouseUp();' OnKeyPress='handleKeyPress(event,3);'><img src='image/arrow_left.png' id='arrow3' name='arrow3' border='0' title='AZ Counter Clockwise 0.3 deg'></button></td>
+                    <td align='center' valign='center'><button type='button' id='rightbtn' name='rightbtn' class='btnsqr' onClick='goSubmit(2);' onmousedown='handleMouseDown(2);'  onmouseup='handleMouseUp();' OnKeyPress='handleKeyPress(event,2);'><img src='image/arrow_right.png' id='arrow2' name='arrow2' border='0' title='AZ Clockwise 0.3 deg'></button></td>
+					<td align='center' valign='center'><button type='button' id='upbtn' name='upbtn' class='btnsqr' onClick='goSubmit(4);' onmousedown='handleMouseDown(4);'  onmouseup='handleMouseUp();' OnKeyPress='handleKeyPress(event,4);'><img src='image/arrow_up.png' id='arrow4' name='arrow4' border='0' title='EL Up 0.3 deg'></button></td>
+					<td align='center' valign='center'><button type='button' id='dnbtn' name='dnbtn' class='btnsqr' onClick='goSubmit(5);' onmousedown='handleMouseDown(5);'  onmouseup='handleMouseUp();' OnKeyPress='handleKeyPress(event,5);'><img src='image/arrow_dn.png' id='arrow5' name='arrow5' border='0' title='EL Down 0.3 deg'></button></td>
+                 </tr>
+        	 </table>	
+        </td>
+        <td>
+            <table cellspacing='0' cellpadding='0'>
+               <tr> <td>&nbsp;</td><td align='left'><button type='button' id='onbtn' name='onbtn' class='btnmd0' onClick='goSubmit(6);'>Track On</button></td><td>&nbsp;</td></tr>
+            </table>
+        </td>
+   </tr>	
+</table>
+</div>	
+<hr class='grnhr'>
+<table width='100%'> 
+       <tr>
+          <td align='left' colspan='6'> 
+              <IFRAME 
+                  SRC='CanvasAdmcQuadTst.html'
+ 		          ID='seachingview'
+                  NAME='searchingview'
+                  WIDTH='100%' HEIGHT='650'
+                  FRAMEBORDER=0  
+                  MARGINWIDTH=1
+                  MARGINHEIGHT=1
+                  SCROLLING=NO
+                  allowtransparency=true
+               >
+               </IFRAME>   
+         </td>
+      </tr> 
+</table>
+<div id="msgnotify" class="msgnotify" style="display:none; position:absolute; left:155px; top:215px; width:250px; background-color:#E0F8F7;">
+	<table width='250px'>
+	  <tr><td align='right'><a href='javascript:showHideMsg()' class='linkblue'>Close&nbsp;&nbsp;</a></td></tr>
+	  <tr><td>&nbsp;</td></tr>
+	  <tr><td align='center'><h3>Please turn off tracking first</h3></td></tr>
+	  <tr><td>&nbsp;</td></tr>
+    </table>
+</div>
+<script type='text/javascript'>parent.parent.loginCtl();</script>
+</form>
+</body>
+
+</html>
+
+
