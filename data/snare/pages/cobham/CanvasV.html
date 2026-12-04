@@ -1,0 +1,60 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<HTML>
+
+<HEAD>
+  <link href='css/main.css' rel='stylesheet' type='text/css'>
+  <script type='text/JavaScript' src='js/jsDraw2D.js'></script>
+  <script type='text/JavaScript' src='js/gDrawCommon.js'></script>
+  <script type='text/JavaScript' src='js/expGraphData.js'></script>
+  <script type='text/JavaScript' src='js/clicmd.js'></script>
+  <script type='text/JavaScript'>
+	var url='cgi-bin/refreshDisp';
+    var urlStatic='cgi-bin/refreshDispStatic';  
+	var xScale=10;
+	var txtAreaLen=475;
+	var dotSize=1;
+    var unitDegY='(1 deg/div)';
+	var unitDegY2='(5 deg/div)';
+	var baseLabel = 'Base ';
+	var pacingRate=5;
+	var unitX = '('.concat(pacingRate).concat(' sec/div)');
+    var pct=1;           //paceRate Percentage.  pct=0.5 will double the number dot in a grid	
+    var txtStartPtY = new jsPoint(5,-70);
+	var txtStartPtX = new jsPoint(710,75);
+	var txtStartPtBase = new jsPoint(745,-20);
+	var defaultDivLen=25;
+	var canvasWidth=830;
+	var dataBorderLimit = 7; 
+	var dataBorderLimit2 = 35;
+	var dataTypeSel = parent.getDataType();
+	var gMode = parent.getGraphicMode();
+    var scaleFactor= parent.getScaleFactor();
+    var scaleFactor2= parent.getScaleFactor2();
+    var scaleFactorAz=scaleFactor;
+    var urlParams='';
+	var testType = null;
+  </script>
+  <script type='text/JavaScript' src='js/setPoints.js'></script>
+ </HEAD>
+<BODY class='bodyfont' onload='doOnLoad();'>
+<form name='graph'>
+	 <table>
+	    <tr>
+		  <td align='left'>Zoom&nbsp;<a href='javascript:nextGraphics(10)' class='link'>Level &nbsp; 1</a>&nbsp;&nbsp;&nbsp; <a href='javascript:nextGraphics(15)' class='link'>2</a>&nbsp;&nbsp;&nbsp; <a href='javascript:nextGraphics(20)' class='link'>3</a>&nbsp;&nbsp;&nbsp; <a href='javascript:nextGraphics(25)' class='link'>4</a></td>
+		  <td>&nbsp;&nbsp;&nbsp;<td>
+		  <td align='right'>CLI Command</td>
+ 	      <td align='left' valign='bottom' colspan='2'><input id='cmdparam' name='cmdparam' value='' size='55' maxlength='85' OnKeyPress='return cliCmdGraphEnterKey(event);'><button type='button' id='clicmdbtn' name='clicmdbtn' class='btnsm' onClick='exeGraphKeyInCmd();'>Submit</button></td>
+		  <td align='right'>&nbsp;&nbsp;<button type='button' class='btnsm' onClick='exportDataLog();'>Export</button></td>
+		  <td align='right'>&nbsp;&nbsp;<button type='button' id='centerbtn' name='centerbtn' class='btnsm' onClick='centerGraph();'>Center</button></td>
+		</tr>
+	 </table>
+	 <div id='canvasCl' style='position:relative;width:830px;height:145px;'></div><br>
+     <div id='canvasLv' style='position:relative;width:830px;height:145px;'></div><br>
+     <div id='canvasAz' style='position:relative;width:830px;height:145px;'></div><br>
+     <input type='hidden' id='gRfrCl' name='gRfrCl' value='0'>
+	 <input type='hidden' id='gRfrLv' name='gRfrLv' value='0'>
+	 <input type='hidden' id='gRfrAz' name='gRfrAz' value='0'>
+</form>
+</body>
+
+</HTML>

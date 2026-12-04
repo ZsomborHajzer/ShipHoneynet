@@ -1,0 +1,196 @@
+<html>
+<title>Graphic Data Export</title>
+
+<head>
+<link href='css/main.css' rel='stylesheet' type='text/css'>
+<script type='text/JavaScript' src='js/datetimepicker_css.js'></script>
+<script type='text/javascript' src='js/dataExpCommon.js'></script>
+<script type='text/javascript' src='js/jquerymin.js'></script> 
+<script type='text/javascript' src='js/graphDataExp.js'></script> 
+</head>
+<body onLoad='hideExpLink();'>
+<br>
+<h1 align='center'>Criteria for graphic data export</h1>
+<h4 align='left'>To export graphic data, define From and To dates first, then right click Export icon and click "Save Target As...", <br>
+then name the file (*.csv or *.txt) </h4>
+<form name='graphdata'>
+    <table>
+	   <tr>
+          <td align='left'>From&nbsp;<input id='dtfrom' name='dtfrom' type='text' size='18'><a href="javascript:NewCssCal('dtfrom','MMddyyyy','arrow',true,'24',true)"><img src="image/cal.gif" width="16" height="16" border="0" alt="Pick a date"></a></td>
+          <td colspan='1'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<td>
+          <td align='left'>To&nbsp;<input id='dtto' name='dtto' type='text' size='18'><a href="javascript:NewCssCal('dtto','MMddyyyy','arrow',true,'24',true)"><img src="image/cal.gif" width="16" height="16" border="0" alt="Pick a date"></a></td>
+          <td colspan='2'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<td>
+       </tr>
+	</table>
+	<table>   
+	   <tr>
+	       <td align='left'>Select All&nbsp;<input type='checkbox' id='all' name='all' value='' onclick='toggleChecks(this);'></td>
+		   <td align='left' colspan='3'>GPS data&nbsp;<input type='checkbox' id='gps' name='gps' value='' onclick='toggleCheck();'></td>
+       </tr>
+	   <tr>
+	      <td>  
+	   	    <table cellspacing='2' cellpadding='0'>
+    		     <tr><td colspan='4'>DispIVC(loop error)</td></tr>
+    	         <tr>
+    			     <td colspan='2' align='right'>AZ</td>
+    	             <td align='left'><input type='checkbox' id='ivcaz' name='ivcaz' value='' onclick='toggleCheck();'></td>
+         		 </tr>
+    	         <tr>
+    			    <td colspan='2' align='right'>LV</td>
+    				<td align='left'><input type='checkbox' id='ivclv' name='ivclv' value='' onclick='toggleCheck();'></td>
+    	         </tr>
+    	         <tr>
+    			    <td colspan='2' align='right'>CL</td>
+    			    <td align='left'><input type='checkbox' id='ivccl' name='ivccl' value='' onclick='toggleCheck();'></td>    
+    	         </tr>
+    			<tr><td colspan='4'>&nbsp;</td></tr>
+				<tr><td colspan='4'>&nbsp;</td></tr>
+	         </table>
+        </td>
+        <td>  
+          <table cellspacing='2' cellpadding='0'>
+            <tr><td colspan='4'>DispV (ref)</td></tr>
+            <tr>
+              <td colspan='2' align='right'>Home-AZ</td>
+              <td align='left'><input type='checkbox' id='homeaz' name='homeaz' value='' onclick='toggleCheck();'></td>
+            </tr>
+            <tr>
+              <td colspan='2' align='right'>RefErr-EL</td>
+              <td align='left'><input type='checkbox' id='referrel' name='referrel' value='' onclick='toggleCheck();'></td>
+            </tr>
+            <tr>
+              <td colspan='2' align='right'>RefErr-CL</td>
+              <td align='left'><input type='checkbox' id='referrcl' name='referrcl' value='' onclick='toggleCheck();'></td>    
+            </tr>
+            <tr><td colspan='4'>&nbsp;</td></tr>
+            <tr><td colspan='4'>&nbsp;</td></tr>
+          </table>
+        </td>
+        <td>  
+	   	       <table cellspacing='2' cellpadding='0'>
+    		     <tr><td colspan='4'>DispW(rate)</td></tr>
+    	         <tr>
+    			     <td colspan='2' align='right'>AZ</td>
+    	             <td align='left'><input type='checkbox' id='waz' name='waz' value='' onclick='toggleCheck();'></td>
+         		 </tr>
+    	         <tr>
+    			    <td colspan='2' align='right'>LV</td>
+    				<td align='left'><input type='checkbox' id='wlv' name='wlv' value='' onclick='toggleCheck();'></td>
+    	         </tr>
+    	         <tr>
+    			    <td colspan='2' align='right'>CL</td>
+    			    <td align='left'><input type='checkbox' id='wcl' name='wcl' value='' onclick='toggleCheck();'></td>    
+    	         </tr>
+    			<tr><td colspan='4'>&nbsp;</td></tr>
+				<tr><td colspan='4'>&nbsp;</td></tr>
+	         </table>
+	      </td>
+		  
+		  <td>  
+	   	       <table cellspacing='2' cellpadding='0'>
+    		     <tr><td colspan='4'>DispTC(drive)</td></tr>
+    	         <tr>
+    			     <td colspan='2' align='right'>AZ</td>
+    	             <td align='left'><input type='checkbox' id='tcaz' name='tcaz' value='' onclick='toggleCheck();'></td>
+         		 </tr>
+    	         <tr>
+    			    <td colspan='2' align='right'>LV</td>
+    				<td align='left'><input type='checkbox' id='tclv' name='tclv' value='' onclick='toggleCheck();'></td>
+    	         </tr>
+    	         <tr>
+    			    <td colspan='2' align='right'>CL</td>
+    			    <td align='left'><input type='checkbox' id='tccl' name='tccl' value='' onclick='toggleCheck();'></td>    
+    	         </tr>
+    			<tr><td colspan='4'>&nbsp;</td></tr>
+				<tr><td colspan='4'>&nbsp;</td></tr>
+	         </table>
+	      </td>
+	 
+	      <td>  
+	   	    <table cellspacing='2' cellpadding='0'>
+    		     <tr><td colspan='4'>ADMC(position)</td></tr>
+    	         <tr>
+    			     <td colspan='2' align='right'>AZ</td>
+    	             <td align='left'><input type='checkbox' id='admcaz' name='admcaz' value='' onclick='toggleCheck();'></td>
+         		 </tr>
+    	         <tr>
+    			    <td colspan='2' align='right'>LV</td>
+    				<td align='left'><input type='checkbox' id='admclv' name='ad,clv' value='' onclick='toggleCheck();'></td>
+    	         </tr>
+    	         <tr>
+    			    <td colspan='2' align='right'>REL</td>
+    			    <td align='left'><input type='checkbox' id='admccl' name='admccl' value='' onclick='toggleCheck();'></td>    
+    	         </tr>
+    			 <tr>
+    			    <td colspan='2' align='right'>AGC</td>
+    			    <td align='left'><input type='checkbox' id='adncsgl' name='admcsgl' value='' onclick='toggleCheck();'></td>    
+    	         </tr>
+				 <tr><td colspan='4'>&nbsp;</td></tr>
+	         </table>
+	      </td>
+		  <td>  
+	   	        <table cellspacing='2' cellpadding='0'>
+    		     <tr><td colspan='4'>DishscanXY</td></tr>
+    	         <tr>
+    			     <td colspan='2' align='right'>AZ_VCP</td>
+    	             <td align='left'><input type='checkbox' id='xyaz' name='xyaz' value='' onclick='toggleCheck();'></td>
+         		 </tr>
+    	         <tr>
+    			    <td colspan='2' align='right'>LV_VCP</td>
+    				<td align='left'><input type='checkbox' id='xylv' name='xylv' value='' onclick='toggleCheck();'></td>
+    	         </tr>
+    	         <tr>
+    			    <td colspan='2' align='right'>CL_VCP</td>
+    			    <td align='left'><input type='checkbox' id='xycl' name='xycl' value='' onclick='toggleCheck();'></td>    
+    	         </tr>
+    			 <tr>
+    			    <td colspan='2' align='right'>Phase_VCP</td>
+    			    <td align='left'><input type='checkbox' id='xyphase' name='xyphase' value='' onclick='toggleCheck();'></td>    
+    	         </tr>
+				<tr><td colspan='4'>&nbsp;</td></tr>
+	         </table>
+        </td>
+        <td>  
+          <table cellspacing='2' cellpadding='0'>
+            <tr><td colspan='4'>Tracking</td></tr>
+            <tr>
+              <td colspan='2' align='right'>Diff-AZ</td>
+              <td align='left'><input type='checkbox' id='diffaz' name='diffaz' value='' onclick='toggleCheck();'></td>
+            </tr>
+            <tr>
+              <td colspan='2' align='right'>Diff-EL</td>
+              <td align='left'><input type='checkbox' id='diffel' name='diffel' value='' onclick='toggleCheck();'></td>
+            </tr>
+            <tr>
+              <td colspan='2' align='right'>Track-AZ</td>
+              <td align='left'><input type='checkbox' id='trackaz' name='trackaz' value='' onclick='toggleCheck();'></td>    
+            </tr>
+            <tr>
+              <td colspan='2' align='right'>Track-EL</td>
+              <td align='left'><input type='checkbox' id='trackel' name='trackel' value='' onclick='toggleCheck();'></td>    
+            </tr>
+            <tr>
+              <td colspan='2' align='right'>Good-AGC</td>
+              <td align='left'><input type='checkbox' id='goodagc' name='goodagc' value='' onclick='toggleCheck();'></td>    
+            </tr>
+          </table>
+	      </td>
+		  <td colspan='4'>&nbsp;</td>
+		  <td colspan='4'>&nbsp;</td>
+	   </tr>
+	   <tr><td align='left' colspan='2'>&nbsp;</td></tr> 
+ </table>
+ <div id='dataExpLink'></div >
+ <div id="submitprog" class="submitprog" style="display:none; position:absolute; left:400px; top:215px; width:350px; background-color:#E0F8F7;">
+    <table width='350px'>
+	  <tr><td>&nbsp;</td></tr>
+      <tr><td align='center'><img id='inprogress_img' src='image/progress.gif'>&nbsp;</td></tr>
+	  <tr><td>&nbsp;</td></tr>
+	  <tr><td align='center'><h3>Large volume data is about to download, it may take minutes to over one hour. <br>Do not hit Cancel button while data export is in  progress......Please wait</h3></td></tr>
+	  <tr><td>&nbsp;</td></tr>
+    </table>
+</div>
+</form>
+</body>
+
+</html>

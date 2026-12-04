@@ -1,0 +1,46 @@
+<!DOCTYPE html PUBLIC '-//W3C//DTD XHTML 1.0 Strict//EN' 'http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd' >
+<html>
+<title>Wizard page</title>
+<head>
+  <link href='css/main.css' rel='stylesheet' type='text/css'>
+  <script type='text/javascript' src='js/common.js'></script>
+  <script type='text/javascript' src='js/userLogin.js'></script>
+  <script type='text/javascript' src='js/moveAntCommon.js'></script>
+  <script type='text/javascript' src='js/wizard.js'></script>
+  <script type='text/javascript' src='js/wizardHtml.js'></script>
+</head>
+<body class='bodybgcolor bodyfont' onLoad='init();'>
+<form id='wizardform' name='wizardform' method='post'>
+<br><br>
+<table class='tbbody'>
+  <tr><td>&nbsp;</td></tr>  
+  <tr><td>&nbsp;</td></tr>
+  <tr><td>&nbsp;</td></tr>  
+  <tr><td align='center'><img src='image/seatel_cobham_logo_lg.png'></td></tr>
+  <tr><td>&nbsp;</td></tr>
+  <tr><td>&nbsp;</td></tr>  
+</table>
+<div class='tbbody scrollw' >
+  <table align='center'>
+    <tr><td><div id='wizarddiv' name='wizarddiv' style="width: 100%; "align='center'></div></td></tr> 
+	<tr><td><div id='livedatadiv' name='livedatadiv' align='right'></div></td></tr>  
+    <tr><td align='center'><p style='visibility:hidden' id='inprogress'><img id='inprogress_img' src='image/progress.gif'></p> </td></tr>
+  </table>
+</div>
+<table class='tbbtm' cellspacing='0' cellpadding='0'>
+<tr>
+<td align='left' id='footer'>Version number: 194 (Build:225444)</td>
+<td id='footer'>&nbsp;</td>
+<td align='center' id='footer'><script type='text/javascript'>document.writeln('Copyright &copy; '.concat((new Date()).getUTCFullYear()).concat(' Sea Tel'));</script></td>
+<td align='right' id='footer'><a href="http://support.seatel.com/" target='blank' class='linkblue'><img src="image/seatelicons25.png" /></a></td>
+</tr>
+</table>
+<INPUT type='hidden' id='wizard' name='wizard' value='OFF'>
+<INPUT type='hidden' id='isgx' name='isgx' value='false'>
+<input type='hidden' id='ipold' name='ipold' value='66.205.57.43'>
+<input type='hidden' id='gatewayold' name='gatewayold' value='66.205.57.41'>
+<input type='hidden' id='netmaskold' name='netmaskold' value='255.255.255.248'>
+</form>
+</body>
+
+</html>

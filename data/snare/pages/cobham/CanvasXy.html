@@ -1,0 +1,60 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+
+<head>
+  <link href='css/main.css' rel='stylesheet' type='text/css'>
+  <script type='text/JavaScript' src='js/jsDraw2D.js'></script>
+  <script type='text/JavaScript' src='js/gDrawCommon.js'></script>
+  <script type='text/JavaScript' src='js/expGraphData.js'></script>
+  <script type='text/JavaScript'>
+	var url='cgi-bin/refreshXy';
+	var urlStatic='cgi-bin/refreshXyStatic';
+	var xScale=10;
+	var dotSize=2;
+	var txtAreaLen = 475;
+	var unitDegY = '(0.011 deg/div)';
+	var baseLabel = 'Base ';
+    var txtStartPtY = new jsPoint(5,-250);
+	var txtStartPtX = new jsPoint(296,5);
+	var txtStartPtYBase = new jsPoint(5,225);
+	var txtStartPtXBase = new jsPoint(-400,5);
+	var pacingRate=5;
+	var pct=0.25;                 //paceRate Percentage.  pct=0.5 will double the number dot in a grid
+	var canvasWidth=830;
+	var dataBorderLimit = 0.11;   // 10 divisions
+    var defaultDivLen=25;
+  </script>
+  <script type='text/JavaScript' src='js/xySetPoint.js'></script>
+ </head>
+<body class='bodyfont' onload='doOnLoad();'>
+<form name='graph'>
+	<table>
+	    <tr>
+		  <td align='left'>Zoom&nbsp;<a href='javascript:nextGraphics(10)' class='link'>Level &nbsp; 1</a>&nbsp;&nbsp;&nbsp; <a href='javascript:nextGraphics(15)' class='link'>2</a>&nbsp;&nbsp;&nbsp; <a href='javascript:nextGraphics(20)' class='link'>3</a>&nbsp;&nbsp;&nbsp; <a href='javascript:nextGraphics(25)' class='link'>4</a></td>
+		  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<td>	 
+		  <td align='right'>Parameter Type&nbsp;</td>
+ 	      <td align='left' valign='bottom' colspan='2'>      
+       	      <select id='antparamname' name='antparamname'>
+       			<option value='az'>AZ</option>
+       			<option value='el' selected>EL</option>
+       			<option value='cl'>CL</option>
+       		  </select>				 
+              <input id='cmdparam' name='cmdparam' value='' size='5' maxlength='5' OnKeyPress='return graphEnterKey(event);'>   
+    		  <button type='button' id='clicmdbtn' name='clicmdbtn' class='btnsm' onClick='setAntTargetParams();'>Submit</button></td>
+    	   <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<td>
+		   <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<td>
+	       <td align='right'>&nbsp;&nbsp;<button type='button' class='btnsm' onClick='exportDataLog();'>Export</button></td>
+		   <td align='right'>&nbsp;&nbsp;<button type='button' id='centerbtn' name='centerbtn' class='btnsm' onClick='centerGraph();'>Center</button></td>
+		</tr>
+	</table>
+    <div id='canvas' style='position:relative;width:830px;height:495px;'></div>
+    <input type='hidden' id='gRfrXyAz' name='gRfrXyAz' value='0'>
+	<input type='hidden' id='gRfrXyLv' name='gRfrXyLv' value='0'>
+	<input type='hidden' id='gRfrXyCl' name='gRfrXyCl' value='0'>
+	<input type='hidden' id='gRfrXyPhase' name='gRfrXyPhase' value='0'>
+</form>
+</body>
+
+</html>
+
+

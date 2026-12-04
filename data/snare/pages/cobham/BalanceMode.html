@@ -1,0 +1,55 @@
+<html>
+<title>Balance Mode</title>
+
+<head>
+<link href='css/main.css' rel='stylesheet' type='text/css'>
+<script type='text/javascript' src='js/disablePageBtn.js'></script>
+<script type='text/javascript' src='js/rebootUnit.js'></script>
+<script type='text/javascript' src='js/balModeOps.js'></script>
+</head>
+<body onLoad='showBalMode();'>
+<form name='balmode'>
+<table class='tb'>
+  <tr><td colspan='11'>&nbsp;</td></tr>
+  <tr><td align='center' colspan='11'><h1>Balance Mode</h1></td></tr>
+  <tr><td colspan='11'>&nbsp;</td></tr>
+  <tr>
+	  <td align='left'>Current status:&nbsp;</td>
+	  <td align='left'> <div id='curbalstatus'></div></td>
+	  <td><input type='hidden' id='curBalmode' name='curBalmode' value='OFF'</td>  
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+  </tr>  
+  <tr><td colspan='11'>&nbsp;</td></tr> 
+</table>
+<hr class='grnhr'>
+<table class='tb'>
+  <tr><td colspan='4'>&nbsp;</td></tr>
+  <tr>
+	  <td align='left'><button type='button' id='onbtn' name='onbtn' class='btnsmlst' onClick='submitBalmodeOps(27);'>On</button>&nbsp;Click to enable</td> 
+  </tr>  
+  <tr>
+	  <td align='left'><button type='button' id='offbtn' name='offbtn' class='btnsmlst' onClick='submitBalmodeOps(28);'>Off</button>&nbsp;Click to disable</td>
+      <td align='left'>- This command will result in antenna reboot.</td>
+  </tr>  
+</table>
+<div id="submitprog" class="submitprog" style="display:none; position:absolute; left:155px; top:215px; width:275px; background-color:#E0F8F7;">
+    <table width='250px'>
+	  <tr><td>&nbsp;</td></tr>
+      <tr><td align='center'><img id='inprogress_img' src='image/progress.gif'>&nbsp;</td></tr>
+	  <tr><td>&nbsp;</td></tr>
+	  <tr><td align='center'><h3>Submitting.......Please Wait</h3></td></tr>
+	  <tr><td>&nbsp;</td></tr>
+    </table>
+</div>
+<script type='text/javascript'>parent.parent.loginCtl();</script>
+</form>
+</body>
+
+</html>

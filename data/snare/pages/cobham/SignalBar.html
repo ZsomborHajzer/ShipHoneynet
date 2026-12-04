@@ -1,0 +1,29 @@
+<html>
+<title>signal bar</title>
+
+<head>
+    <style type='text/css'> body {background-color: transparent} </style>
+	<link href='css/signalbar.css' rel='stylesheet' type='text/css'>
+	<script type='text/javascript' src='js/signalBar.js'></script>
+</head>
+<body onload='signalBar(1);'>
+<form name='signalBar'>
+  <sglbar>
+   <script type="text/javascript"> 
+	 if (parent.isIE9()){
+		 numbers = new Array(26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60);
+	 }
+     for(i=0; i < numbers.length;i++) {
+        document.write("<div style='height:65px'><span id='" + i + "' style=\"height:"+ numbers[i]*1.6 +"% \"></span></div>");  
+     }
+   </script>
+  </sglbar>
+  <div id='agcval' name='agcval' style='display:block; position:absolute; left:0px; top:10px; width:25px'></div>
+  <input type='hidden' id='myloginid' name='myioginid' value='' />  
+  <input type='hidden' id='scalerange' name='scalerange' value='300' /> 
+  <input type='hidden' id='typicalthrs' name='typicalthrs' value='1750' />
+  <script type='text/javascript'>var myLoginId = document.getElementById('myloginid').value;</script>
+</form>
+</body>
+
+</html>	

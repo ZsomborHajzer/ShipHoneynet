@@ -1,0 +1,70 @@
+<html>
+<title>Tech Contact</title>
+
+<head>
+<link href='css/main.css' rel='stylesheet' type='text/css'>
+<script type='text/javascript' src='js/disablePageBtn.js'></script>
+<script type='text/javascript' src='js/techContact.js'></script>
+</head>
+<body onLoad='populateParams();'>
+<form id='contactform' name='contactform'>
+<table class='tb'>
+  <tr><td colspan='2'>&nbsp;</td></tr>
+  <tr><td align='center' colspan='2'><h1>Tech Contact Information</h1></td></tr>
+  <tr><td colspan='2'>&nbsp;</td></tr>
+  <tr>
+     <td align='right'>Company Name&nbsp;</td> 
+     <td align='left'><input id='company' name='company' value='' size='40' maxlength='50'></td>
+  </tr>
+  <tr>
+     <td align='right'>Address&nbsp;</td> 
+     <td align='left'><input id='address' name='address' value='' size='40' maxlength='50'></td>
+  </tr>
+  <tr>
+     <td align='right'>City&nbsp;</td> 
+     <td align='left'><input id='city' name='city' value='' size='20' maxlength='20'></td>
+  </tr>
+  <tr>
+     <td align='right'>State/Province&nbsp;</td> 
+     <td align='left'><input id='state' name='state' value='' size='20' maxlength='20'></td>
+  </tr>
+  <tr>
+      <td align='right'>Zip Code&nbsp;</td> 
+      <td align='left'><input id='zipcode' name='zipcode' value='' size='10' maxlength='10'></td>
+  </tr>
+  <tr>
+      <td align='right'>Country&nbsp;</td> 
+      <td align='left'><input id='country' name='country' value='' size='25' maxlength='30'></td>
+  </tr>
+  <tr>
+     <td align='right'>Email Address&nbsp;</td> 
+     <td align='left'><input id='emailaddr' name='emailaddr' value='' size='40' maxlength='50'></td>
+  </tr> 
+  <tr>
+     <td align='right'>Phone Number&nbsp;</td> 
+     <td align='left'><input id='phonenum' name='phonenum' value='' size='25' maxlength='30'></td>
+  </tr> 
+  
+</table>
+<br>
+<table class='tb'> 
+  <tr><td>&nbsp;</td>
+      <td align='left'>
+	      <button type='button' class='btnsm' onClick='if(validParams()){saveData();}'>Save</button></td>
+      <td colspan='10'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+  </tr>
+</table>
+<div id="saveprogress" class="saveprogress" style="display:none; position:absolute; left:155px; top:215px; width:250px; background-color:#E0F8F7;">
+    <table width='250px'>
+	  <tr><td>&nbsp;</td></tr>
+      <tr><td align='center'><img id='inprogress_img' src='image/progress.gif'>&nbsp;</td></tr>
+	  <tr><td>&nbsp;</td></tr>
+	  <tr><td align='center'><h3>Saving.........Please Wait</h3></td></tr>
+	  <tr><td>&nbsp;</td></tr>
+    </table>
+</div>
+<script type='text/javascript'>parent.parent.loginCtl();</script>
+</form>
+</body>
+
+</html>

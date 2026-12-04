@@ -1,0 +1,60 @@
+<html>
+<title>Reflector Configuration</title>
+
+<head>
+<link href='css/main.css' rel='stylesheet' type='text/css'>
+<script type='text/javascript' src='js/graySecRefl.js'></script>
+<script type='text/javascript' src='js/selRefl.js'></script>
+</head>
+<body class='bodyfont' onLoad='parent.hasLogin();performReflClkSel();'>
+<form name='reflform'>
+
+<div id="parentlinks" style="display:block;">
+<table class='tb' cellspacing='0' cellpadding='0'>
+  <tr><td>&nbsp;</td></tr>
+  <tr><td align='center' colspan='10'><h1>Reflector Configuration</h1></td></tr> 
+  <tr><td align='left'>Reflector</td>
+      <td align='left'><input type='radio' name='selant' value='PRIMARY_REFLECTOR' checked='checked' onClick='loadReflParams(1);' disabled='disabled' />Primary &nbsp; 
+	  <input type='radio' name='selant' value='SECONDARY_REFLECTOR' onClick='loadReflParams(2);' disabled='disabled' />Secondary</td>
+	  <input type='hidden' id='selantClk' name='selantClk' value='PRIMARY_REFLECTOR' />	
+      <input type='hidden' id='numRefl' name='numRefl' value='1' />	
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+	  <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+  </tr> 
+  <tr><td colspan='10'><hr class='grnhr'></td></tr>
+</table>
+</div>
+
+<table> 
+       <tr>
+          <td align='left' colspan='8'> 
+              <IFRAME 
+                  SRC='Blank.html'
+ 		          ID='reflcfgview'
+                  NAME='reflcfgview'
+                  WIDTH=850 HEIGHT=550
+                  FRAMEBORDER=0  
+                  MARGINWIDTH=1
+                  MARGINHEIGHT=1
+                  SCROLLING=NO
+                  allowtransparency=true
+               >
+               </IFRAME>   
+         </td>
+      </tr> 
+</table>
+<INPUT type='hidden' id='haslogin' name='haslogin' value='false'>
+<INPUT type='hidden' id='otherlogin' name='otherlogin' value='false'>
+<INPUT type='hidden' id='iplogin' name='iplogin' value='empty'>
+<script type='text/javascript'>parent.loginCtl();</script>
+</form>
+</body>
+
+</html>
+
