@@ -10,14 +10,21 @@ import websockets
 import ssl
 from SystemStatus import SystemStatus
 from SystemHeader import SystemHeader
+from dotenv import dotenv_values
 
 HOST = "vdr_player" 
 PORT = 50100
 site = "cobham"
 
+config = dotenv_values(".env")
+
 enable_ais = True
-ais_stream_url = "wss://stream.aisstream.io/v0/stream"
-ais_stream_key = "c2012d157f153b646e4d1f24768fddcdd34e73ab" # Replace with your own key - this is a test key
+ais_source_url = "wss://ais.openwaters.io/v1/stream"
+ais_source_key = config.get("AIS_SOURCE_TOKEN") #openwaters also works without API token, but then it has lower limits
+
+print(ais_source_key)
+
+ship_mmsi = 244710742#"244615779"
 
 status = SystemStatus(site, enable_ais)
 header = SystemHeader(site, enable_ais)
@@ -28,11 +35,12 @@ async def connect_ais_stream():
     ssl_context.check_hostname = False
     ssl_context.verify_mode = ssl.CERT_NONE
 
-    async with websockets.connect("wss://stream.aisstream.io/v0/stream", ssl=ssl_context) as websocket:
+    async with websockets.connect(ais_source_url, ssl=ssl_context) as websocket:
         subscribe_message = {
-            "APIKey": ais_stream_key,
-            "BoundingBoxes": [[[-90, -180], [90, 180]]],
-            "FiltersShipMMSI": ["244615779"]
+            "type": "subscribe",
+            "APIKey": ais_source_key,
+            #"bbox": [[8.886, -79.422, 9.514, -80.191]],
+            "mmsi": [ship_mmsi] #a list of integers is expected
         }
 
         subscribe_message_json = json.dumps(subscribe_message)
@@ -40,18 +48,26 @@ async def connect_ais_stream():
 
         async for message_json in websocket:
             message = json.loads(message_json)
-            message_type = message["MessageType"]
 
-            if message_type == "PositionReport":
+            print(message)
+
+            try:
+                message_type = message["msg_type"]
+
+                if message_type == "PositionReport":
                 # the message parameter contains a key of the message type which contains the message itself
-                ais_message = message['Message']['PositionReport']
-                print(f"[{datetime.now(timezone.utc)}] ShipId: {ais_message['UserID']} Latitude: {ais_message['Latitude']} Latitude: {ais_message['Longitude']}")
+                    ais_message = message['message']
+                    print(
+                        f"[{datetime.now(timezone.utc)}] ShipId: {ais_message['UserID']} Latitude: {ais_message['Latitude']} Longitude: {ais_message['Longitude']}")
 
-                status.add_ais(ais_message)
-                header.add_ais(ais_message)
+                    status.add_ais(ais_message)
+                    header.add_ais(ais_message)
+            except KeyError:
+                pass
+
 
 def start_websocket():
-    asyncio.run(asyncio.run(connect_ais_stream()))
+    asyncio.run(connect_ais_stream())
 
 
 # Start the WebSocket connection in a separate thread
@@ -62,7 +78,7 @@ with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
 
     while True:
         payload = s.recv(1024).decode("utf-8")
-        print(payload.strip())
+        #print(payload.strip())
         try:
             msg = pynmea2.parse(payload, check=False)
 
