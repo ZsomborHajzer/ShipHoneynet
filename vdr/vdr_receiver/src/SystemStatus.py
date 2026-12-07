@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 import pynmea2
 
 
@@ -41,7 +43,8 @@ class SystemStatus:
             "lpwr": "2,4,1",
             "ltar": "3,4,0",
             "ltr": "5,3,0",
-            "lsr": "4,4,0"
+            "lsr": "4,4,0",
+            "ais_recv_timestamp": datetime.now(timezone.utc)
         }
 
     def add_gga(self, msg: pynmea2.GGA):
@@ -60,3 +63,6 @@ class SystemStatus:
     def add_ais(self, ais_message):
         self.data["lat"] = ais_message["Latitude"]
         self.data["lon"] = ais_message["Longitude"]
+
+    def set_ais_recv_timestamp(self, ais_recv_timestamp):
+        self.data["ais_recv_timestamp"] = ais_recv_timestamp

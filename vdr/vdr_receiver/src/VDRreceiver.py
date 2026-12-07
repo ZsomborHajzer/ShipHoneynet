@@ -26,6 +26,13 @@ print(ais_source_key)
 
 ship_mmsi = 244710742#"244615779"
 
+default_subscribe_message = json.dumps({
+    "type": "subscribe",
+    "APIKey": ais_source_key,
+    #"bbox": [[8.886, -79.422, 9.514, -80.191]],
+    "mmsi": [ship_mmsi] #a list of integers is expected
+})
+
 status = SystemStatus(site, enable_ais)
 header = SystemHeader(site, enable_ais)
 
@@ -35,35 +42,42 @@ async def connect_ais_stream():
     ssl_context.check_hostname = False
     ssl_context.verify_mode = ssl.CERT_NONE
 
-    async with websockets.connect(ais_source_url, ssl=ssl_context) as websocket:
-        subscribe_message = {
-            "type": "subscribe",
-            "APIKey": ais_source_key,
-            #"bbox": [[8.886, -79.422, 9.514, -80.191]],
-            "mmsi": [ship_mmsi] #a list of integers is expected
-        }
+    while True:
+        try:
+            async with websockets.connect(ais_source_url, ssl=ssl_context) as websocket:
+                await websocket.send(default_subscribe_message)
 
-        subscribe_message_json = json.dumps(subscribe_message)
-        await websocket.send(subscribe_message_json)
+                async for message_json in websocket:
+                    message = json.loads(message_json)
 
-        async for message_json in websocket:
-            message = json.loads(message_json)
+                    print(message)
 
-            print(message)
+                    try:
+                        message_type = message["msg_type"]
 
-            try:
-                message_type = message["msg_type"]
+                        if message_type == "PositionReport":
+                            # the message parameter contains a key of the message type which contains the message itself
+                            ais_message = message['message']
 
-                if message_type == "PositionReport":
-                # the message parameter contains a key of the message type which contains the message itself
-                    ais_message = message['message']
-                    print(
-                        f"[{datetime.now(timezone.utc)}] ShipId: {ais_message['UserID']} Latitude: {ais_message['Latitude']} Longitude: {ais_message['Longitude']}")
+                            timestamp = datetime.now(timezone.utc)
 
-                    status.add_ais(ais_message)
-                    header.add_ais(ais_message)
-            except KeyError:
-                pass
+                            print(
+                                f"[{timestamp}] ShipId: {ais_message['UserID']}"
+                                f"Latitude: {ais_message['Latitude']} Longitude: {ais_message['Longitude']}")
+
+                            status.add_ais(ais_message)
+                            status.set_ais_recv_timestamp(timestamp)
+                            header.add_ais(ais_message)
+                    except KeyError:
+                        pass
+
+        except (websockets.ConnectionClosed, OSError) as e:
+            print("CONNECTION TO AIS SOURCE LOST!! Trying to reconnect in 3 seconds... Error message: " + e.message)
+
+            await asyncio.sleep(3)
+
+
+
 
 
 def start_websocket():
