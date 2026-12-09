@@ -1,0 +1,84 @@
+[
+  {
+    "type": "event",
+    "id": "804f4a70d54f1ca728dc1d75e852160e",
+    "time": "2026-12-07T20:44:42Z",
+    "source": "aishub",
+    "license": "aishub-terms",
+    "attribution": "Open Waters AIS (https://openwaters.io/ais/). AISHub (https://www.aishub.net)",
+    "station": "aishub",
+    "channel": "",
+    "nmea": ["!AIVDM,1,1,,A,13aGuEg0000JKfNNTihmp0GD0000,0*49"],
+    "mmsi": 244710742,
+    "msg_type": "PositionReport",
+    "lat": 53.43307166666667,
+    "lon": 5.774425,
+    "message": {
+      "MessageID": 1,
+      "RepeatIndicator": 0,
+      "UserID": 244710742,
+      "Valid": true,
+      "NavigationalStatus": 15,
+      "RateOfTurn": 0,
+      "Sog": 0,
+      "PositionAccuracy": false,
+      "Longitude": 5.774425,
+      "Latitude": 53.43307166666667,
+      "Cog": 150.4,
+      "TrueHeading": 11,
+      "Timestamp": 42,
+      "SpecialManoeuvreIndicator": 0,
+      "Spare": 0,
+      "Raim": false,
+      "CommunicationState": 0
+    },
+    "synthesized": true
+  },
+  {
+    "type": "event",
+    "id": "ded98355d9745e97e250267325d5089f",
+    "time": "2026-12-07T21:03:49.492074565Z",
+    "source": "aisstream",
+    "license": "aisstream-io-terms",
+    "attribution": "Open Waters AIS (https://openwaters.io/ais/). aisstream.io",
+    "station": "aisstream",
+    "channel": "",
+    "nmea": [
+      "!AIVDM,2,1,9,A,53aGuET000010GOWC60tE8B2222222222222220t4PT78vGdN3PCAC0CQ;B3,0*10",
+      "!AIVDM,2,2,9,A,k5iDQ85U`80,2*0F"
+    ],
+    "mmsi": 244710742,
+    "msg_type": "ShipStaticData",
+    "lat": 53.433075,
+    "lon": 5.774495,
+    "message": {
+      "MessageID": 5,
+      "RepeatIndicator": 0,
+      "UserID": 244710742,
+      "Valid": true,
+      "AisVersion": 1,
+      "ImoNumber": 0,
+      "CallSign": "PE7941",
+      "Name": "OERD",
+      "Type": 60,
+      "Dimension": {
+        "A": 36,
+        "B": 36,
+        "C": 7,
+        "D": 8
+      },
+      "FixType": 15,
+      "Eta": {
+        "Month": 9,
+        "Day": 15,
+        "Hour": 12,
+        "Minute": 30
+      },
+      "MaximumStaticDraught": 1.4,
+      "Destination": "AMELAND-HOLWERD VV",
+      "Dte": false,
+      "Spare": false
+    },
+    "synthesized": true
+  }
+]

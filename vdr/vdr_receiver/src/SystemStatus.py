@@ -4,10 +4,7 @@ import pynmea2
 
 
 captureVariables = {
-    "lat": "Latitude",
-    "lon": "Longitude",
     "hdg": "TrueHeading",
-
 }
 
 class SystemStatus:
@@ -67,15 +64,20 @@ class SystemStatus:
         with open(f"pages/{self.site}/getSysStatus.html", "w") as f:
             f.write(self.build_string())
 
-    def add_ais(self, ais_message):
+    def add_ais(self, message):
+        try:
+            self.data["lat"] = message['lat']
+            self.data["lon"] = message['lon']
+        except KeyError:
+            print("lat/lon KeyError")
 
-        for k, v in captureVariables: #this ensures all available variables are captured
+        ais_message = message["message"]
+
+        for k, v in captureVariables.items(): #this ensures all available variables are captured
             try:
                 self.data[k] = ais_message[v]
-                print(k + " = " + v)
             except KeyError:
-                print(k + " = " + v + "      ERRROORRRR!!!!!")
-                continue
+                print(k + " = " + v + " KeyError!")
 
 
     def set_ais_recv_timestamp(self, ais_recv_timestamp):

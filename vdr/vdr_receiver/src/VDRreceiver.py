@@ -34,9 +34,6 @@ default_subscribe_message = json.dumps({
 status = SystemStatus(site, enable_ais)
 header = SystemHeader(site, enable_ais)
 
-
-#TODO: UNIT TEST Dynamic field extraction with recorded samples
-
 async def connect_ais_stream():
     # Create an SSL context that does not verify certificates
     ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -63,14 +60,16 @@ async def connect_ais_stream():
                             timestamp = datetime.now(timezone.utc)
 
                             print(
-                                f"[{timestamp}] ShipId: {ais_message['UserID']} "
-                                f"Latitude: {ais_message['Latitude']} Longitude: {ais_message['Longitude']}")
+                                f"[{timestamp}] ShipId: {message['mmsi']} "
+                                f"Latitude: {message['lat']} Longitude: {message['lon']}")
 
-                            status.add_ais(ais_message)
+                            status.add_ais(message)
                             status.set_ais_recv_timestamp(timestamp)
                             header.add_ais(ais_message)
-                    except KeyError:
-                        pass
+
+                            print("AIS message added to status and header")
+                    except KeyError as e:
+                        print("KeyError, key: " + str(e))
 
         except (websockets.ConnectionClosed, OSError) as e:
             print("CONNECTION TO AIS SOURCE LOST!! Trying to reconnect in 3 seconds... Error message: " + str(e))

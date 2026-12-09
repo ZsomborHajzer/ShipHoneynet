@@ -1,0 +1,47 @@
+import importlib.util
+import json
+import sys
+import types
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+
+def load_system_status_module():
+    source_path = Path(__file__).resolve().parents[1] / "src" / "SystemStatus.py"
+    fake_pynmea2 = types.ModuleType("pynmea2")
+    fake_pynmea2.GGA = type("GGA", (), {})
+
+    with patch.dict(sys.modules, {"pynmea2": fake_pynmea2}):
+        spec = importlib.util.spec_from_file_location("SystemStatus_under_test", source_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    return module
+
+
+class SystemStatusTests(unittest.TestCase):
+    def test_add_ais_extracts_fields_from_recorded_position_report(self):
+        fixture_path = Path(__file__).parent / "fixtures" / "position_report_sample.json"
+        with fixture_path.open(encoding="utf-8") as sample_file:
+            recorded_samples = json.load(sample_file)
+
+        position_report = next(sample for sample in recorded_samples if sample["msg_type"] == "PositionReport")
+        static_data_report = next(sample for sample in recorded_samples if sample["msg_type"] == "ShipStaticData")
+
+        system_status_module = load_system_status_module()
+        status = system_status_module.SystemStatus("cobham", enable_ais=True)
+        status.add_ais(position_report)
+
+        self.assertEqual(status.data["lat"], 53.43307166666667)
+        self.assertEqual(status.data["lon"], 5.774425)
+        self.assertEqual(status.data["hdg"], 11)
+
+        status.add_ais(static_data_report)
+
+        self.assertEqual(status.data["lat"], 53.433075)
+        self.assertEqual(status.data["lon"], 5.774495)
+        self.assertEqual(status.data["hdg"], 11)
+
+
+if __name__ == "__main__":
+    unittest.main()
