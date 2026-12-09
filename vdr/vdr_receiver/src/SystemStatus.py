@@ -3,6 +3,13 @@ from datetime import datetime, timezone
 import pynmea2
 
 
+captureVariables = {
+    "lat": "Latitude",
+    "lon": "Longitude",
+    "hdg": "TrueHeading",
+
+}
+
 class SystemStatus:
     def __init__(self, site: str, enable_ais: bool):
         self.site = site
@@ -61,8 +68,15 @@ class SystemStatus:
             f.write(self.build_string())
 
     def add_ais(self, ais_message):
-        self.data["lat"] = ais_message["Latitude"]
-        self.data["lon"] = ais_message["Longitude"]
+
+        for k, v in captureVariables: #this ensures all available variables are captured
+            try:
+                self.data[k] = ais_message[v]
+                print(k + " = " + v)
+            except KeyError:
+                print(k + " = " + v + "      ERRROORRRR!!!!!")
+                continue
+
 
     def set_ais_recv_timestamp(self, ais_recv_timestamp):
         self.data["ais_recv_timestamp"] = ais_recv_timestamp

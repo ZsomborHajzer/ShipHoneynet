@@ -22,8 +22,6 @@ enable_ais = True
 ais_source_url = "wss://ais.openwaters.io/v1/stream"
 ais_source_key = config.get("AIS_SOURCE_TOKEN") #openwaters also works without API token, but then it has lower limits
 
-print(ais_source_key)
-
 ship_mmsi = 244710742#"244615779"
 
 default_subscribe_message = json.dumps({
@@ -35,6 +33,9 @@ default_subscribe_message = json.dumps({
 
 status = SystemStatus(site, enable_ais)
 header = SystemHeader(site, enable_ais)
+
+
+#TODO: UNIT TEST Dynamic field extraction with recorded samples
 
 async def connect_ais_stream():
     # Create an SSL context that does not verify certificates
@@ -62,7 +63,7 @@ async def connect_ais_stream():
                             timestamp = datetime.now(timezone.utc)
 
                             print(
-                                f"[{timestamp}] ShipId: {ais_message['UserID']}"
+                                f"[{timestamp}] ShipId: {ais_message['UserID']} "
                                 f"Latitude: {ais_message['Latitude']} Longitude: {ais_message['Longitude']}")
 
                             status.add_ais(ais_message)
@@ -72,40 +73,42 @@ async def connect_ais_stream():
                         pass
 
         except (websockets.ConnectionClosed, OSError) as e:
-            print("CONNECTION TO AIS SOURCE LOST!! Trying to reconnect in 3 seconds... Error message: " + e.message)
+            print("CONNECTION TO AIS SOURCE LOST!! Trying to reconnect in 3 seconds... Error message: " + str(e))
 
             await asyncio.sleep(3)
-
-
-
 
 
 def start_websocket():
     asyncio.run(connect_ais_stream())
 
 
-# Start the WebSocket connection in a separate thread
-threading.Thread(target=start_websocket).start()
+def main():
+    # Start the WebSocket connection in a separate thread
+    threading.Thread(target=start_websocket).start()
 
-with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-    s.connect((HOST, PORT))
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.connect((HOST, PORT))
 
-    while True:
-        payload = s.recv(1024).decode("utf-8")
-        #print(payload.strip())
-        try:
-            msg = pynmea2.parse(payload, check=False)
+        while True:
+            payload = s.recv(1024).decode("utf-8")
+            #print(payload.strip())
+            try:
+                msg = pynmea2.parse(payload, check=False)
 
-            if isinstance(msg, pynmea2.types.talker.GGA):
-                status.add_gga(msg)
-                header.add_gga(msg)
-            if isinstance(msg, pynmea2.types.talker.HDG):
-                header.add_hdg(msg)
-            if isinstance(msg, pynmea2.types.talker.GSV):
-                header.add_gsv(msg)
+                if isinstance(msg, pynmea2.types.talker.GGA):
+                    status.add_gga(msg)
+                    header.add_gga(msg)
+                if isinstance(msg, pynmea2.types.talker.HDG):
+                    header.add_hdg(msg)
+                if isinstance(msg, pynmea2.types.talker.GSV):
+                    header.add_gsv(msg)
 
-            status.put_file()
-            header.put_file()
-        except pynmea2.ParseError as e:
-            pass
-        continue
+                status.put_file()
+                header.put_file()
+            except pynmea2.ParseError as e:
+                pass
+            continue
+
+
+if __name__ == "__main__":
+    main()
