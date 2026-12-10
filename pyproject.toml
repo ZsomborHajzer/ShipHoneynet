@@ -9,7 +9,7 @@ description = "Live maritime traffic simulation for the ship honeynet"
 requires-python = ">=3.12"
 
 [project.optional-dependencies]
-dev = ["ruff>=0.17"]
+dev = ["ruff>=0.17", "mypy>=2.4"]
 
 [tool.ruff]
 line-length = 88
@@ -25,3 +25,8 @@ extend-select = ["E501", "D"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src"]
