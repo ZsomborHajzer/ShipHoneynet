@@ -1,0 +1,9 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "honeynet-traffic"
+version = "0.1.0"
+description = "Live maritime traffic simulation for the ship honeynet"
+requires-python = ">=3.12"
