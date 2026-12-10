@@ -7,3 +7,21 @@ name = "honeynet-traffic"
 version = "0.1.0"
 description = "Live maritime traffic simulation for the ship honeynet"
 requires-python = ">=3.12"
+
+[project.optional-dependencies]
+dev = ["ruff>=0.17"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+# Legacy code keeps its own style; the standards apply to new code only.
+extend-exclude = ["snare", "tanner", "vdr", "data"]
+# Also skip excluded files when a tool (pre-commit) passes them by name.
+force-exclude = true
+
+[tool.ruff.lint]
+# Ruff's defaults plus the plan's standards: 88-char lines and docstrings.
+extend-select = ["E501", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
