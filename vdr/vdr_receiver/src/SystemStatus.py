@@ -5,6 +5,7 @@ import pynmea2
 
 captureVariables = {
     "hdg": "TrueHeading",
+    #TODO: ADD MORE VARIABLES!!!
 }
 
 class SystemStatus:
