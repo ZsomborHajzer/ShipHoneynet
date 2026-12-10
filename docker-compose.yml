@@ -145,7 +145,7 @@ services:
 
   vdr_player:
     container_name: vdr_player
-    build: ../HoneyShipv01/vdr/vdr_player/.
+    build: vdr/vdr_player/.
     image: vdr_player:24
     restart: always
     networks:
@@ -160,7 +160,7 @@ services:
 
   vdr_receiver:
     container_name: vdr_receiver
-    build: ../HoneyShipv01/vdr/vdr_receiver/.
+    build: vdr/vdr_receiver/.
     restart: always
     depends_on:
       - vdr_player

@@ -1,0 +1,1 @@
+python -m unittest discover -s vdr\vdr_receiver\tests -v
