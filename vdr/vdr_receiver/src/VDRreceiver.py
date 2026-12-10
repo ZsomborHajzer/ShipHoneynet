@@ -8,8 +8,10 @@ import asyncio
 import threading
 import websockets
 import ssl
+from urllib.parse import urlencode
 from SystemStatus import SystemStatus
 from SystemHeader import SystemHeader
+from DynamicBoundingBox import DynamicBoundingBox
 from dotenv import dotenv_values
 
 HOST = "vdr_player" 
@@ -24,12 +26,30 @@ ais_source_key = config.get("AIS_SOURCE_TOKEN") #openwaters also works without A
 
 ship_mmsi = 244710742#"244615779"
 
-default_subscribe_message = json.dumps({
-    "type": "subscribe",
-    "APIKey": ais_source_key,
-    #"bbox": [[8.886, -79.422, 9.514, -80.191]],
-    "mmsi": [ship_mmsi] #a list of integers is expected
-})
+ais_bbox = DynamicBoundingBox(
+    max_area_square_degrees=400.0 if ais_source_key else 100.0
+)
+
+
+def build_stream_url():
+    if not ais_source_key:
+        return ais_source_url
+    return f"{ais_source_url}?{urlencode({'key': ais_source_key})}"
+
+
+def build_subscribe_message():
+    subscription = {
+        "type": "subscribe",
+        "mmsi": [ship_mmsi]
+    }
+    bbox = ais_bbox.bbox
+    if bbox is not None:
+        subscription["bbox"] = [bbox]
+    print(json.dumps(subscription))
+    return json.dumps(subscription)
+
+
+default_subscribe_message = build_subscribe_message()
 
 status = SystemStatus(site, enable_ais)
 header = SystemHeader(site, enable_ais)
@@ -42,10 +62,11 @@ async def connect_ais_stream():
 
     while True:
         try:
-            async with websockets.connect(ais_source_url, ssl=ssl_context) as websocket:
-                await websocket.send(default_subscribe_message)
+            async with websockets.connect(build_stream_url(), ssl=ssl_context) as websocket:
+                await websocket.send(build_subscribe_message())
 
-                async for message_json in websocket:
+                while True:
+                    message_json = await websocket.recv()
                     message = json.loads(message_json)
 
                     print(message)
@@ -53,9 +74,11 @@ async def connect_ais_stream():
                     try:
                         message_type = message["msg_type"]
 
-                        if message_type == "PositionReport":
+                        if (message_type == "PositionReport"
+                                and str(message.get("mmsi")) == str(ship_mmsi)):
                             # the message parameter contains a key of the message type which contains the message itself
                             ais_message = message['message']
+                            ais_bbox.update_position(message["lat"], message["lon"])
 
                             timestamp = datetime.now(timezone.utc)
 
@@ -67,9 +90,12 @@ async def connect_ais_stream():
                             status.set_ais_recv_timestamp(timestamp)
                             header.add_ais(ais_message)
 
+                            await websocket.send(build_subscribe_message())
                             print("AIS message added to status and header")
                     except KeyError as e:
                         print("KeyError, key: " + str(e))
+                    except ValueError as e:
+                        print("Invalid AIS position: " + str(e))
 
         except (websockets.ConnectionClosed, OSError) as e:
             print("CONNECTION TO AIS SOURCE LOST!! Trying to reconnect in 3 seconds... Error message: " + str(e))

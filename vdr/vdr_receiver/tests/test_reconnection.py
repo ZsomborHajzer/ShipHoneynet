@@ -8,6 +8,10 @@ from unittest.mock import AsyncMock, Mock, call, patch
 
 def load_receiver_module():
     source_path = Path(__file__).resolve().parents[1] / "src" / "VDRreceiver.py"
+    bbox_path = source_path.parent / "DynamicBoundingBox.py"
+    bbox_spec = importlib.util.spec_from_file_location("DynamicBoundingBox", bbox_path)
+    bbox_module = importlib.util.module_from_spec(bbox_spec)
+    bbox_spec.loader.exec_module(bbox_module)
     fake_websockets = types.ModuleType("websockets")
     fake_websockets.ConnectionClosed = type("ConnectionClosed", (Exception,), {})
     fake_websockets.connect = Mock()
@@ -23,6 +27,7 @@ def load_receiver_module():
         "websockets": fake_websockets,
         "SystemStatus": fake_status,
         "SystemHeader": fake_header,
+        "DynamicBoundingBox": bbox_module,
         "dotenv": fake_dotenv,
     }
     with patch.dict(sys.modules, dependencies):
@@ -46,10 +51,7 @@ class DisconnectingWebSocket:
     async def __aexit__(self, exc_type, exc_value, traceback):
         return False
 
-    def __aiter__(self):
-        return self
-
-    async def __anext__(self):
+    async def recv(self):
         raise OSError("connection lost")
 
 

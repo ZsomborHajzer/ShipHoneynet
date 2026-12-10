@@ -10,8 +10,13 @@ from pathlib import Path
 from unittest.mock import AsyncMock, Mock, call, patch
 
 
-def load_receiver_module():
+def load_receiver_module(api_key=None):
     source_path = Path(__file__).resolve().parents[1] / "src" / "VDRreceiver.py"
+    bbox_path = source_path.parent / "DynamicBoundingBox.py"
+    bbox_spec = importlib.util.spec_from_file_location("DynamicBoundingBox", bbox_path)
+    bbox_module = importlib.util.module_from_spec(bbox_spec)
+    bbox_spec.loader.exec_module(bbox_module)
+
     fake_pynmea2 = types.ModuleType("pynmea2")
     fake_pynmea2.ParseError = type("ParseError", (Exception,), {})
     fake_pynmea2.parse = Mock()
@@ -32,13 +37,16 @@ def load_receiver_module():
     fake_header = types.ModuleType("SystemHeader")
     fake_header.SystemHeader = Mock()
     fake_dotenv = types.ModuleType("dotenv")
-    fake_dotenv.dotenv_values = Mock(return_value={})
+    fake_dotenv.dotenv_values = Mock(
+        return_value={"AIS_SOURCE_TOKEN": api_key} if api_key is not None else {}
+    )
 
     dependencies = {
         "pynmea2": fake_pynmea2,
         "websockets": fake_websockets,
         "SystemStatus": fake_status,
         "SystemHeader": fake_header,
+        "DynamicBoundingBox": bbox_module,
         "dotenv": fake_dotenv,
     }
     with patch.dict(sys.modules, dependencies):
@@ -66,14 +74,11 @@ class FakeWebSocket:
     async def send(self, message):
         self.sent_messages.append(message)
 
-    def __aiter__(self):
-        return self
-
-    async def __anext__(self):
+    async def recv(self):
         try:
             return next(self.messages)
         except StopIteration:
-            raise StopAsyncIteration
+            raise OSError("connection lost")
 
 
 class StopReceiving(Exception):
@@ -119,7 +124,7 @@ class AISIngestTests(unittest.IsolatedAsyncioTestCase):
             [json.dumps(self.position_report), json.dumps(self.static_data_report)]
         )
         connect = Mock(side_effect=[websocket, OSError("test reconnect")])
-        sleep = AsyncMock(side_effect=StopRetrying())
+        sleep = AsyncMock(side_effect=[None, StopRetrying()])
 
         with patch.object(receiver.websockets, "connect", connect), patch.object(
             receiver.asyncio, "sleep", sleep
@@ -134,21 +139,35 @@ class AISIngestTests(unittest.IsolatedAsyncioTestCase):
             connect.call_args_list[0].kwargs["ssl"],
             connect.call_args_list[1].kwargs["ssl"],
         )
-        self.assertEqual(json.loads(websocket.sent_messages[0]), {
+        self.assertEqual(len(websocket.sent_messages), 2)
+        initial_subscription = json.loads(websocket.sent_messages[0])
+        recentered_subscription = json.loads(websocket.sent_messages[1])
+        self.assertEqual(initial_subscription, {
             "type": "subscribe",
-            "APIKey": None,
             "mmsi": [244710742],
         })
+        self.assertEqual(recentered_subscription["mmsi"], [244710742])
+        self.assertEqual(len(recentered_subscription["bbox"]), 1)
+        bounds = recentered_subscription["bbox"][0]
+        self.assertAlmostEqual((bounds[0] + bounds[2]) / 2, self.position_report["lat"])
+        self.assertAlmostEqual((bounds[1] + bounds[3]) / 2, self.position_report["lon"])
+        self.assertAlmostEqual(
+            (bounds[2] - bounds[0]) * (bounds[3] - bounds[1]),
+            receiver.ais_bbox.max_area_square_degrees,
+        )
         receiver.status.add_ais.assert_called_once_with(self.position_report)
         receiver.status.set_ais_recv_timestamp.assert_called_once()
         received_at = receiver.status.set_ais_recv_timestamp.call_args.args[0]
         self.assertIsNotNone(received_at.tzinfo)
         receiver.header.add_ais.assert_called_once_with(self.position_report["message"])
-        sleep.assert_awaited_once_with(3)
+        self.assertEqual(sleep.await_args_list, [call(3), call(3)])
+        self.assertEqual(receiver.ais_bbox.max_area_square_degrees, 100.0)
 
     async def test_malformed_position_report_is_logged_without_status_update(self):
         receiver = load_receiver_module()
-        websocket = FakeWebSocket([json.dumps({"msg_type": "PositionReport"})])
+        websocket = FakeWebSocket([
+            json.dumps({"msg_type": "PositionReport", "mmsi": 244710742})
+        ])
         connect = Mock(side_effect=[websocket, OSError("test reconnect")])
         sleep = AsyncMock(side_effect=StopRetrying())
 
@@ -165,6 +184,15 @@ class AISIngestTests(unittest.IsolatedAsyncioTestCase):
 
 
 class ReceiverEntryPointTests(unittest.TestCase):
+    def test_native_stream_token_uses_personal_area_quota(self):
+        receiver = load_receiver_module("personal token+")
+
+        self.assertEqual(
+            receiver.build_stream_url(),
+            "wss://ais.openwaters.io/v1/stream?key=personal+token%2B",
+        )
+        self.assertEqual(receiver.ais_bbox.max_area_square_degrees, 400.0)
+
     def test_start_websocket_runs_the_async_receiver(self):
         receiver = load_receiver_module()
 
