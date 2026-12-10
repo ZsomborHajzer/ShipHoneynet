@@ -20,8 +20,9 @@ extend-exclude = ["snare", "tanner", "vdr", "data"]
 force-exclude = true
 
 [tool.ruff.lint]
-# Ruff's defaults plus the plan's standards: 88-char lines and docstrings.
-extend-select = ["E501", "D"]
+# Ruff's defaults plus the plan's standards (88-char lines, docstrings)
+# and sorted imports (I), which ruff check --fix sorts automatically.
+extend-select = ["E501", "D", "I"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
