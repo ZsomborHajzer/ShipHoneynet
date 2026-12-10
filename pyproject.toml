@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "honeynet-traffic"
+version = "0.1.0"
+description = "Live maritime traffic simulation for the ship honeynet"
+requires-python = ">=3.12"
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.17",
+    "mypy>=2.4",
+    "pytest>=9.0",
+    "pytest-cov>=7.0",
+    "pre-commit>=4.0",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+# Legacy code keeps its own style; the standards apply to new code only.
+extend-exclude = ["snare", "tanner", "vdr", "data"]
+# Also skip excluded files when a tool (pre-commit) passes them by name.
+force-exclude = true
+
+[tool.ruff.lint]
+# Ruff's defaults plus the plan's standards (88-char lines, docstrings)
+# and sorted imports (I), which ruff check --fix sorts automatically.
+extend-select = ["E501", "D", "I"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest]
+testpaths = ["tests"]
+addopts = ["--cov=honeynet_traffic"]
