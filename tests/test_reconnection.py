@@ -8,7 +8,7 @@ import pytest
 
 
 def load_receiver_module():
-    source_path = Path(__file__).resolve().parents[1] / "src" / "VDRreceiver.py"
+    source_path = Path(__file__).resolve().parents[1] / "vdr" / "vdr_receiver" / "src" / "VDRreceiver.py"
     bbox_path = source_path.parent / "DynamicBoundingBox.py"
     bbox_spec = importlib.util.spec_from_file_location("DynamicBoundingBox", bbox_path)
     bbox_module = importlib.util.module_from_spec(bbox_spec)

@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 
 def load_system_status_module():
-    source_path = Path(__file__).resolve().parents[1] / "src" / "SystemStatus.py"
+    source_path = Path(__file__).resolve().parents[1] / "vdr" / "vdr_receiver" / "src" / "SystemStatus.py"
     fake_pynmea2 = types.ModuleType("pynmea2")
     fake_pynmea2.GGA = type("GGA", (), {})
 

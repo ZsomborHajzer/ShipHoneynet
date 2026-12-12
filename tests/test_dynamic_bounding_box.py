@@ -6,7 +6,7 @@ import pytest
 
 
 def load_bbox_module():
-    source_path = Path(__file__).resolve().parents[1] / "src" / "DynamicBoundingBox.py"
+    source_path = Path(__file__).resolve().parents[1] / "vdr" / "vdr_receiver" / "src" / "DynamicBoundingBox.py"
     spec = importlib.util.spec_from_file_location("DynamicBoundingBox_under_test", source_path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
