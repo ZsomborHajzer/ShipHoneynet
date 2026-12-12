@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/ShipHoneynet.iml" filepath="$PROJECT_DIR$/.idea/ShipHoneynet.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/honeynet-traffic.iml" filepath="$PROJECT_DIR$/.idea/honeynet-traffic.iml" />
     </modules>
   </component>
 </project>

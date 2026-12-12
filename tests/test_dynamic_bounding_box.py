@@ -1,3 +1,5 @@
+"""Unit tests for vessel-centered AIS subscription bounding boxes."""
+
 import importlib.util
 import json
 from pathlib import Path
@@ -6,8 +8,11 @@ import pytest
 
 
 def load_bbox_module():
-    source_path = Path(__file__).resolve().parents[1] / "vdr" / "vdr_receiver" / "src" / "DynamicBoundingBox.py"
-    spec = importlib.util.spec_from_file_location("DynamicBoundingBox_under_test", source_path)
+    """Load the bounding-box module directly from the receiver source tree."""
+    source_path = (Path(__file__).resolve().parents[1]
+                   / "vdr" / "vdr_receiver" / "src" / "DynamicBoundingBox.py")
+    spec = importlib.util.spec_from_file_location("DynamicBoundingBox_under_test",
+                                                  source_path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -15,6 +20,7 @@ def load_bbox_module():
 
 @pytest.fixture
 def bbox_test_data():
+    """Provide the bounding-box class and a recorded position report."""
     fixture_path = Path(__file__).parent / "fixtures" / "position_report_sample.json"
     with fixture_path.open(encoding="utf-8") as fixture_file:
         samples = json.load(fixture_file)
@@ -25,6 +31,7 @@ def bbox_test_data():
 
 
 def test_bbox_uses_full_quota_and_recenters_on_each_fresh_position(bbox_test_data):
+    """Verify fresh fixes recenter a bounding box that uses the full quota."""
     BoundingBox, position_report = bbox_test_data
     bbox = BoundingBox()
     latitude = position_report["lat"]
@@ -40,12 +47,15 @@ def test_bbox_uses_full_quota_and_recenters_on_each_fresh_position(bbox_test_dat
     new_latitude, new_longitude = 54.0, 6.0
     bbox.update_position(new_latitude, new_longitude)
     recentered_bounds = bbox.bbox
-    assert (recentered_bounds[0] + recentered_bounds[2]) / 2 == pytest.approx(new_latitude)
-    assert (recentered_bounds[1] + recentered_bounds[3]) / 2 == pytest.approx(new_longitude)
+    assert ((recentered_bounds[0] + recentered_bounds[2]) / 2 ==
+            pytest.approx(new_latitude))
+    assert ((recentered_bounds[1] + recentered_bounds[3]) / 2 ==
+            pytest.approx(new_longitude))
     assert bbox.area_square_degrees == 400.0
 
 
 def test_bbox_preserves_full_quota_at_geographic_edges(bbox_test_data):
+    """Verify the full quota is retained when the vessel is at map boundaries."""
     BoundingBox, _ = bbox_test_data
     bbox = BoundingBox()
     bbox.update_position(90.0, 180.0)
@@ -55,6 +65,7 @@ def test_bbox_preserves_full_quota_at_geographic_edges(bbox_test_data):
 
 
 def test_bbox_uses_the_configured_quota(bbox_test_data):
+    """Verify a custom area quota is reflected in the generated bounding box."""
     BoundingBox, position_report = bbox_test_data
     bbox = BoundingBox(max_area_square_degrees=100.0)
     bbox.update_position(position_report["lat"], position_report["lon"])

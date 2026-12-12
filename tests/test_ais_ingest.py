@@ -1,3 +1,5 @@
+"""Offline unit tests for the AIS receiver and its message handling."""
+
 import contextlib
 import importlib.util
 import io
@@ -11,7 +13,9 @@ import pytest
 
 
 def load_receiver_module(api_key=None):
-    source_path = Path(__file__).resolve().parents[1] / "vdr" / "vdr_receiver" / "src" / "VDRreceiver.py"
+    """Load the receiver with mocked external dependencies and an optional API key."""
+    source_path = (Path(__file__).resolve().parents[1]
+                   / "vdr" / "vdr_receiver" / "src" / "VDRreceiver.py")
     bbox_path = source_path.parent / "DynamicBoundingBox.py"
     bbox_spec = importlib.util.spec_from_file_location("DynamicBoundingBox", bbox_path)
     bbox_module = importlib.util.module_from_spec(bbox_spec)
@@ -50,31 +54,41 @@ def load_receiver_module(api_key=None):
         "dotenv": fake_dotenv,
     }
     with patch.dict(sys.modules, dependencies):
-        spec = importlib.util.spec_from_file_location("VDRreceiver_ais_ingest_test", source_path)
+        spec = importlib.util.spec_from_file_location("VDRreceiver_ais_ingest_test",
+                                                      source_path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
     return module
 
 
 class StopRetrying(Exception):
+    """Stop the mocked reconnect loop during tests."""
+
     pass
 
 
 class FakeWebSocket:
+    """Provide an async WebSocket context backed by queued messages."""
+
     def __init__(self, messages):
+        """Initialize incoming messages and collect outgoing messages."""
         self.messages = iter(messages)
         self.sent_messages = []
 
     async def __aenter__(self):
+        """Enter the fake WebSocket context."""
         return self
 
     async def __aexit__(self, exc_type, exc_value, traceback):
+        """Leave the fake context without suppressing exceptions."""
         return False
 
     async def send(self, message):
+        """Record a message sent by the receiver."""
         self.sent_messages.append(message)
 
     async def recv(self):
+        """Return the next queued message or simulate a dropped connection."""
         try:
             return next(self.messages)
         except StopIteration:
@@ -82,23 +96,32 @@ class FakeWebSocket:
 
 
 class StopReceiving(Exception):
+    """Stop the mocked TCP receiver loop after its queued payloads are consumed."""
+
     pass
 
 
 class FakeSocket:
+    """Provide a context-managed socket backed by queued payloads."""
+
     def __init__(self, payloads):
+        """Initialize the payload queue for the fake socket."""
         self.payloads = iter(payloads)
 
     def __enter__(self):
+        """Enter the fake socket context."""
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
+        """Leave the fake context without suppressing exceptions."""
         return False
 
     def connect(self, address):
+        """Record the address used to connect the fake socket."""
         self.address = address
 
     def recv(self, size):
+        """Return the next queued payload or stop when the queue is empty."""
         try:
             return next(self.payloads)
         except StopIteration:
@@ -107,6 +130,7 @@ class FakeSocket:
 
 @pytest.fixture
 def recorded_ais_samples():
+    """Load the recorded position and static-data AIS messages."""
     fixture_path = Path(__file__).parent / "fixtures" / "position_report_sample.json"
     with fixture_path.open(encoding="utf-8") as fixture_file:
         samples = json.load(fixture_file)
@@ -120,7 +144,9 @@ def recorded_ais_samples():
 
 
 @pytest.mark.asyncio
-async def test_ingests_recorded_position_report_and_ignores_static_data(recorded_ais_samples):
+async def test_ingests_recorded_position_report_and_ignores_static_data(
+        recorded_ais_samples):
+    """Verify mocked ingestion, subscription updates, and handling of static data."""
     position_report, static_data_report = recorded_ais_samples
     receiver = load_receiver_module()
     websocket = FakeWebSocket(
@@ -138,7 +164,8 @@ async def test_ingests_recorded_position_report_and_ignores_static_data(recorded
     assert connect.call_count == 2
     assert connect.call_args_list[0].args == (receiver.ais_source_url,)
     assert isinstance(connect.call_args_list[0].kwargs["ssl"], receiver.ssl.SSLContext)
-    assert connect.call_args_list[0].kwargs["ssl"] is connect.call_args_list[1].kwargs["ssl"]
+    assert (connect.call_args_list[0].kwargs["ssl"]
+            is connect.call_args_list[1].kwargs["ssl"])
     assert len(websocket.sent_messages) == 2
     initial_subscription = json.loads(websocket.sent_messages[0])
     recentered_subscription = json.loads(websocket.sent_messages[1])
@@ -164,6 +191,7 @@ async def test_ingests_recorded_position_report_and_ignores_static_data(recorded
 
 @pytest.mark.asyncio
 async def test_malformed_position_report_is_logged_without_status_update():
+    """Verify malformed position events are logged without updating receiver state."""
     receiver = load_receiver_module()
     websocket = FakeWebSocket([
         json.dumps({"msg_type": "PositionReport", "mmsi": 244710742})
@@ -184,6 +212,7 @@ async def test_malformed_position_report_is_logged_without_status_update():
 
 
 def test_native_stream_token_uses_personal_area_quota():
+    """Verify a configured native-stream token selects the personal area quota."""
     receiver = load_receiver_module("personal token+")
 
     assert receiver.build_stream_url() == "wss://ais.openwaters.io/v1/stream?key=personal+token%2B"
@@ -191,17 +220,18 @@ def test_native_stream_token_uses_personal_area_quota():
 
 
 def test_start_websocket_runs_the_async_receiver():
+    """Verify the WebSocket entry point schedules the async receiver."""
     receiver = load_receiver_module()
 
-    with patch.object(receiver, "connect_ais_stream", new=Mock()) as connect, patch.object(
-        receiver.asyncio, "run"
-    ) as run:
+    with (patch.object(receiver, "connect_ais_stream", new=Mock()) as connect,
+          patch.object(receiver.asyncio, "run") as run):
         receiver.start_websocket()
 
     run.assert_called_once_with(connect.return_value)
 
 
 def test_main_dispatches_gga_hdg_and_gsv_without_starting_a_thread():
+    """Verify NMEA sentence types update the expected status and header fields."""
     receiver = load_receiver_module()
     GGA = receiver.pynmea2.types.talker.GGA
     HDG = receiver.pynmea2.types.talker.HDG
