@@ -1,5 +1,12 @@
+from datetime import datetime, timezone
+
 import pynmea2
 
+
+captureVariables = {
+    "hdg": "TrueHeading",
+    #TODO: ADD MORE VARIABLES!!!
+}
 
 class SystemStatus:
     def __init__(self, site: str, enable_ais: bool):
@@ -41,7 +48,8 @@ class SystemStatus:
             "lpwr": "2,4,1",
             "ltar": "3,4,0",
             "ltr": "5,3,0",
-            "lsr": "4,4,0"
+            "lsr": "4,4,0",
+            "ais_recv_timestamp": datetime.now(timezone.utc)
         }
 
     def add_gga(self, msg: pynmea2.GGA):
@@ -57,6 +65,21 @@ class SystemStatus:
         with open(f"pages/{self.site}/getSysStatus.html", "w") as f:
             f.write(self.build_string())
 
-    def add_ais(self, ais_message):
-        self.data["lat"] = ais_message["Latitude"]
-        self.data["lon"] = ais_message["Longitude"]
+    def add_ais(self, message):
+        try:
+            self.data["lat"] = message['lat']
+            self.data["lon"] = message['lon']
+        except KeyError:
+            print("lat/lon KeyError")
+
+        ais_message = message["message"]
+
+        for k, v in captureVariables.items(): #this ensures all available variables are captured
+            try:
+                self.data[k] = ais_message[v]
+            except KeyError:
+                print(k + " = " + v + " KeyError!")
+
+
+    def set_ais_recv_timestamp(self, ais_recv_timestamp):
+        self.data["ais_recv_timestamp"] = ais_recv_timestamp
