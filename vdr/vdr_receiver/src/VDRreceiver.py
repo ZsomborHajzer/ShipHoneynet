@@ -24,7 +24,7 @@ enable_ais = True
 ais_source_url = "wss://ais.openwaters.io/v1/stream"
 ais_source_key = config.get("AIS_SOURCE_TOKEN") #openwaters also works without API token, but then it has lower limits
 
-ship_mmsi = 244710742#"244615779"
+ship_mmsi = config.get("MMSI", 244710742) #244710742 is the default MMSI.
 
 ais_bbox = DynamicBoundingBox(
     max_area_square_degrees=400.0 if ais_source_key else 100.0
