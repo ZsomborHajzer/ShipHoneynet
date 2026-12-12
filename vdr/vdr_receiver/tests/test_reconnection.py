@@ -1,9 +1,10 @@
 import importlib.util
 import sys
 import types
-import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, call, patch
+
+import pytest
 
 
 def load_receiver_module():
@@ -55,19 +56,15 @@ class DisconnectingWebSocket:
         raise OSError("connection lost")
 
 
-class ReconnectionTests(unittest.IsolatedAsyncioTestCase):
-    async def test_retries_after_disconnect_and_waits_three_seconds(self):
-        receiver = load_receiver_module()
-        connect = Mock(side_effect=[DisconnectingWebSocket(), OSError("reconnect failed")])
-        sleep = AsyncMock(side_effect=[None, StopRetrying()])
+@pytest.mark.asyncio
+async def test_retries_after_disconnect_and_waits_three_seconds():
+    receiver = load_receiver_module()
+    connect = Mock(side_effect=[DisconnectingWebSocket(), OSError("reconnect failed")])
+    sleep = AsyncMock(side_effect=[None, StopRetrying()])
 
-        with patch.object(receiver.websockets, "connect", connect), patch.object(receiver.asyncio, "sleep", sleep):
-            with self.assertRaises(StopRetrying):
-                await receiver.connect_ais_stream()
+    with patch.object(receiver.websockets, "connect", connect), patch.object(receiver.asyncio, "sleep", sleep):
+        with pytest.raises(StopRetrying):
+            await receiver.connect_ais_stream()
 
-        self.assertEqual(connect.call_count, 2)
-        self.assertEqual(sleep.await_args_list, [call(3), call(3)])
-
-
-if __name__ == "__main__":
-    unittest.main()
+    assert connect.call_count == 2
+    assert sleep.await_args_list == [call(3), call(3)]

@@ -1,13 +1,13 @@
-import asyncio
 import contextlib
 import importlib.util
 import io
 import json
 import sys
 import types
-import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, call, patch
+
+import pytest
 
 
 def load_receiver_module(api_key=None):
@@ -105,134 +105,128 @@ class FakeSocket:
             raise StopReceiving
 
 
-class AISIngestTests(unittest.IsolatedAsyncioTestCase):
-    def setUp(self):
-        fixture_path = Path(__file__).parent / "fixtures" / "position_report_sample.json"
-        with fixture_path.open(encoding="utf-8") as fixture_file:
-            self.samples = json.load(fixture_file)
-
-        self.position_report = next(
-            sample for sample in self.samples if sample["msg_type"] == "PositionReport"
-        )
-        self.static_data_report = next(
-            sample for sample in self.samples if sample["msg_type"] == "ShipStaticData"
-        )
-
-    async def test_ingests_recorded_position_report_and_ignores_static_data(self):
-        receiver = load_receiver_module()
-        websocket = FakeWebSocket(
-            [json.dumps(self.position_report), json.dumps(self.static_data_report)]
-        )
-        connect = Mock(side_effect=[websocket, OSError("test reconnect")])
-        sleep = AsyncMock(side_effect=[None, StopRetrying()])
-
-        with patch.object(receiver.websockets, "connect", connect), patch.object(
-            receiver.asyncio, "sleep", sleep
-        ), contextlib.redirect_stdout(io.StringIO()):
-            with self.assertRaises(StopRetrying):
-                await receiver.connect_ais_stream()
-
-        self.assertEqual(connect.call_count, 2)
-        self.assertEqual(connect.call_args_list[0].args, (receiver.ais_source_url,))
-        self.assertIsInstance(connect.call_args_list[0].kwargs["ssl"], receiver.ssl.SSLContext)
-        self.assertIs(
-            connect.call_args_list[0].kwargs["ssl"],
-            connect.call_args_list[1].kwargs["ssl"],
-        )
-        self.assertEqual(len(websocket.sent_messages), 2)
-        initial_subscription = json.loads(websocket.sent_messages[0])
-        recentered_subscription = json.loads(websocket.sent_messages[1])
-        self.assertEqual(initial_subscription, {
-            "type": "subscribe",
-            "mmsi": [244710742],
-        })
-        self.assertEqual(recentered_subscription["mmsi"], [244710742])
-        self.assertEqual(len(recentered_subscription["bbox"]), 1)
-        bounds = recentered_subscription["bbox"][0]
-        self.assertAlmostEqual((bounds[0] + bounds[2]) / 2, self.position_report["lat"])
-        self.assertAlmostEqual((bounds[1] + bounds[3]) / 2, self.position_report["lon"])
-        self.assertAlmostEqual(
-            (bounds[2] - bounds[0]) * (bounds[3] - bounds[1]),
-            receiver.ais_bbox.max_area_square_degrees,
-        )
-        receiver.status.add_ais.assert_called_once_with(self.position_report)
-        receiver.status.set_ais_recv_timestamp.assert_called_once()
-        received_at = receiver.status.set_ais_recv_timestamp.call_args.args[0]
-        self.assertIsNotNone(received_at.tzinfo)
-        receiver.header.add_ais.assert_called_once_with(self.position_report["message"])
-        self.assertEqual(sleep.await_args_list, [call(3), call(3)])
-        self.assertEqual(receiver.ais_bbox.max_area_square_degrees, 100.0)
-
-    async def test_malformed_position_report_is_logged_without_status_update(self):
-        receiver = load_receiver_module()
-        websocket = FakeWebSocket([
-            json.dumps({"msg_type": "PositionReport", "mmsi": 244710742})
-        ])
-        connect = Mock(side_effect=[websocket, OSError("test reconnect")])
-        sleep = AsyncMock(side_effect=StopRetrying())
-
-        with patch.object(receiver.websockets, "connect", connect), patch.object(
-            receiver.asyncio, "sleep", sleep
-        ), contextlib.redirect_stdout(io.StringIO()) as output:
-            with self.assertRaises(StopRetrying):
-                await receiver.connect_ais_stream()
-
-        self.assertIn("KeyError", output.getvalue())
-        receiver.status.add_ais.assert_not_called()
-        receiver.status.set_ais_recv_timestamp.assert_not_called()
-        receiver.header.add_ais.assert_not_called()
+@pytest.fixture
+def recorded_ais_samples():
+    fixture_path = Path(__file__).parent / "fixtures" / "position_report_sample.json"
+    with fixture_path.open(encoding="utf-8") as fixture_file:
+        samples = json.load(fixture_file)
+    position_report = next(
+        sample for sample in samples if sample["msg_type"] == "PositionReport"
+    )
+    static_data_report = next(
+        sample for sample in samples if sample["msg_type"] == "ShipStaticData"
+    )
+    return position_report, static_data_report
 
 
-class ReceiverEntryPointTests(unittest.TestCase):
-    def test_native_stream_token_uses_personal_area_quota(self):
-        receiver = load_receiver_module("personal token+")
+@pytest.mark.asyncio
+async def test_ingests_recorded_position_report_and_ignores_static_data(recorded_ais_samples):
+    position_report, static_data_report = recorded_ais_samples
+    receiver = load_receiver_module()
+    websocket = FakeWebSocket(
+        [json.dumps(position_report), json.dumps(static_data_report)]
+    )
+    connect = Mock(side_effect=[websocket, OSError("test reconnect")])
+    sleep = AsyncMock(side_effect=[None, StopRetrying()])
 
-        self.assertEqual(
-            receiver.build_stream_url(),
-            "wss://ais.openwaters.io/v1/stream?key=personal+token%2B",
-        )
-        self.assertEqual(receiver.ais_bbox.max_area_square_degrees, 400.0)
+    with patch.object(receiver.websockets, "connect", connect), patch.object(
+        receiver.asyncio, "sleep", sleep
+    ), contextlib.redirect_stdout(io.StringIO()):
+        with pytest.raises(StopRetrying):
+            await receiver.connect_ais_stream()
 
-    def test_start_websocket_runs_the_async_receiver(self):
-        receiver = load_receiver_module()
+    assert connect.call_count == 2
+    assert connect.call_args_list[0].args == (receiver.ais_source_url,)
+    assert isinstance(connect.call_args_list[0].kwargs["ssl"], receiver.ssl.SSLContext)
+    assert connect.call_args_list[0].kwargs["ssl"] is connect.call_args_list[1].kwargs["ssl"]
+    assert len(websocket.sent_messages) == 2
+    initial_subscription = json.loads(websocket.sent_messages[0])
+    recentered_subscription = json.loads(websocket.sent_messages[1])
+    assert initial_subscription == {
+        "type": "subscribe",
+        "mmsi": [244710742],
+    }
+    assert recentered_subscription["mmsi"] == [244710742]
+    assert len(recentered_subscription["bbox"]) == 1
+    bounds = recentered_subscription["bbox"][0]
+    assert (bounds[0] + bounds[2]) / 2 == pytest.approx(position_report["lat"])
+    assert (bounds[1] + bounds[3]) / 2 == pytest.approx(position_report["lon"])
+    assert (bounds[2] - bounds[0]) * (bounds[3] - bounds[1]) == pytest.approx(
+        receiver.ais_bbox.max_area_square_degrees
+    )
+    receiver.status.add_ais.assert_called_once_with(position_report)
+    receiver.status.set_ais_recv_timestamp.assert_called_once()
+    received_at = receiver.status.set_ais_recv_timestamp.call_args.args[0]
+    assert received_at.tzinfo is not None
+    receiver.header.add_ais.assert_called_once_with(position_report["message"])
+    assert sleep.await_args_list == [call(3), call(3)]
+    assert receiver.ais_bbox.max_area_square_degrees == 100.0
 
-        with patch.object(receiver, "connect_ais_stream", new=Mock()) as connect, patch.object(
-            receiver.asyncio, "run"
-        ) as run:
-            receiver.start_websocket()
+@pytest.mark.asyncio
+async def test_malformed_position_report_is_logged_without_status_update():
+    receiver = load_receiver_module()
+    websocket = FakeWebSocket([
+        json.dumps({"msg_type": "PositionReport", "mmsi": 244710742})
+    ])
+    connect = Mock(side_effect=[websocket, OSError("test reconnect")])
+    sleep = AsyncMock(side_effect=StopRetrying())
 
-        run.assert_called_once_with(connect.return_value)
+    with patch.object(receiver.websockets, "connect", connect), patch.object(
+        receiver.asyncio, "sleep", sleep
+    ), contextlib.redirect_stdout(io.StringIO()) as output:
+        with pytest.raises(StopRetrying):
+            await receiver.connect_ais_stream()
 
-    def test_main_dispatches_gga_hdg_and_gsv_without_starting_a_thread(self):
-        receiver = load_receiver_module()
-        GGA = receiver.pynmea2.types.talker.GGA
-        HDG = receiver.pynmea2.types.talker.HDG
-        GSV = receiver.pynmea2.types.talker.GSV
-        gga, hdg, gsv = GGA(), HDG(), GSV()
-        receiver.pynmea2.parse.side_effect = [
-            gga,
-            hdg,
-            gsv,
-            receiver.pynmea2.ParseError("invalid NMEA sentence"),
-        ]
-        fake_socket = FakeSocket([b"gga", b"hdg", b"gsv", b"bad"])
-
-        with patch.object(receiver.threading, "Thread") as thread, patch.object(
-            receiver.socket, "socket", return_value=fake_socket
-        ), contextlib.redirect_stdout(io.StringIO()):
-            with self.assertRaises(StopReceiving):
-                receiver.main()
-
-        thread.assert_called_once_with(target=receiver.start_websocket)
-        thread.return_value.start.assert_called_once_with()
-        self.assertEqual(fake_socket.address, (receiver.HOST, receiver.PORT))
-        receiver.status.add_gga.assert_called_once_with(gga)
-        receiver.header.add_gga.assert_called_once_with(gga)
-        receiver.header.add_hdg.assert_called_once_with(hdg)
-        receiver.header.add_gsv.assert_called_once_with(gsv)
-        receiver.status.put_file.assert_has_calls([call(), call(), call()])
-        receiver.header.put_file.assert_has_calls([call(), call(), call()])
+    assert "KeyError" in output.getvalue()
+    receiver.status.add_ais.assert_not_called()
+    receiver.status.set_ais_recv_timestamp.assert_not_called()
+    receiver.header.add_ais.assert_not_called()
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_native_stream_token_uses_personal_area_quota():
+    receiver = load_receiver_module("personal token+")
+
+    assert receiver.build_stream_url() == "wss://ais.openwaters.io/v1/stream?key=personal+token%2B"
+    assert receiver.ais_bbox.max_area_square_degrees == 400.0
+
+
+def test_start_websocket_runs_the_async_receiver():
+    receiver = load_receiver_module()
+
+    with patch.object(receiver, "connect_ais_stream", new=Mock()) as connect, patch.object(
+        receiver.asyncio, "run"
+    ) as run:
+        receiver.start_websocket()
+
+    run.assert_called_once_with(connect.return_value)
+
+
+def test_main_dispatches_gga_hdg_and_gsv_without_starting_a_thread():
+    receiver = load_receiver_module()
+    GGA = receiver.pynmea2.types.talker.GGA
+    HDG = receiver.pynmea2.types.talker.HDG
+    GSV = receiver.pynmea2.types.talker.GSV
+    gga, hdg, gsv = GGA(), HDG(), GSV()
+    receiver.pynmea2.parse.side_effect = [
+        gga,
+        hdg,
+        gsv,
+        receiver.pynmea2.ParseError("invalid NMEA sentence"),
+    ]
+    fake_socket = FakeSocket([b"gga", b"hdg", b"gsv", b"bad"])
+
+    with patch.object(receiver.threading, "Thread") as thread, patch.object(
+        receiver.socket, "socket", return_value=fake_socket
+    ), contextlib.redirect_stdout(io.StringIO()):
+        with pytest.raises(StopReceiving):
+            receiver.main()
+
+    thread.assert_called_once_with(target=receiver.start_websocket)
+    thread.return_value.start.assert_called_once_with()
+    assert fake_socket.address == (receiver.HOST, receiver.PORT)
+    receiver.status.add_gga.assert_called_once_with(gga)
+    receiver.header.add_gga.assert_called_once_with(gga)
+    receiver.header.add_hdg.assert_called_once_with(hdg)
+    receiver.header.add_gsv.assert_called_once_with(gsv)
+    receiver.status.put_file.assert_has_calls([call(), call(), call()])
+    receiver.header.put_file.assert_has_calls([call(), call(), call()])
