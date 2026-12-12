@@ -1,0 +1,26 @@
+# Checks that run on every commit. Set up once with: pre-commit install
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v2.4.1
+    hooks:
+      - id: mypy
+        # Use the settings from pyproject.toml (strict, src + tests) instead of
+        # the hook's default args, which ignore missing imports.
+        args: []
+        pass_filenames: false
+        # When new code imports a library (pydantic, redis, ...), add it here
+        # under additional_dependencies so mypy can type-check against it.
+
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        # .secrets.baseline lists the known false positives in the legacy code
+        # (stored as hashes); any new secret fails the commit.
+        args: ["--baseline", ".secrets.baseline"]
