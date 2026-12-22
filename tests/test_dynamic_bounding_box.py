@@ -9,10 +9,16 @@ import pytest
 
 def load_bbox_module():
     """Load the bounding-box module directly from the receiver source tree."""
-    source_path = (Path(__file__).resolve().parents[1]
-                   / "vdr" / "vdr_receiver" / "src" / "DynamicBoundingBox.py")
-    spec = importlib.util.spec_from_file_location("DynamicBoundingBox_under_test",
-                                                  source_path)
+    source_path = (
+        Path(__file__).resolve().parents[1]
+        / "vdr"
+        / "vdr_receiver"
+        / "src"
+        / "DynamicBoundingBox.py"
+    )
+    spec = importlib.util.spec_from_file_location(
+        "DynamicBoundingBox_under_test", source_path
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -47,10 +53,12 @@ def test_bbox_uses_full_quota_and_recenters_on_each_fresh_position(bbox_test_dat
     new_latitude, new_longitude = 54.0, 6.0
     bbox.update_position(new_latitude, new_longitude)
     recentered_bounds = bbox.bbox
-    assert ((recentered_bounds[0] + recentered_bounds[2]) / 2 ==
-            pytest.approx(new_latitude))
-    assert ((recentered_bounds[1] + recentered_bounds[3]) / 2 ==
-            pytest.approx(new_longitude))
+    assert (recentered_bounds[0] + recentered_bounds[2]) / 2 == pytest.approx(
+        new_latitude
+    )
+    assert (recentered_bounds[1] + recentered_bounds[3]) / 2 == pytest.approx(
+        new_longitude
+    )
     assert bbox.area_square_degrees == 400.0
 
 

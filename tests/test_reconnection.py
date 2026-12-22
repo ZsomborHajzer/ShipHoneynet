@@ -11,8 +11,13 @@ import pytest
 
 def load_receiver_module():
     """Load the receiver module with external dependencies mocked."""
-    source_path = (Path(__file__).resolve().parents[1]
-                   / "vdr" / "vdr_receiver" / "src" / "VDRreceiver.py")
+    source_path = (
+        Path(__file__).resolve().parents[1]
+        / "vdr"
+        / "vdr_receiver"
+        / "src"
+        / "VDRreceiver.py"
+    )
     bbox_path = source_path.parent / "DynamicBoundingBox.py"
     bbox_spec = importlib.util.spec_from_file_location("DynamicBoundingBox", bbox_path)
     bbox_module = importlib.util.module_from_spec(bbox_spec)
@@ -36,8 +41,9 @@ def load_receiver_module():
         "dotenv": fake_dotenv,
     }
     with patch.dict(sys.modules, dependencies):
-        spec = importlib.util.spec_from_file_location("VDRreceiver_under_test",
-                                                      source_path)
+        spec = importlib.util.spec_from_file_location(
+            "VDRreceiver_under_test", source_path
+        )
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
     return module
@@ -45,7 +51,6 @@ def load_receiver_module():
 
 class StopRetrying(Exception):
     """Stop the mocked reconnect loop after the expected retry assertions."""
-
 
 
 class DisconnectingWebSocket:
@@ -74,8 +79,11 @@ async def test_retries_after_disconnect_and_waits_three_seconds():
     connect = Mock(side_effect=[DisconnectingWebSocket(), OSError("reconnect failed")])
     sleep = AsyncMock(side_effect=[None, StopRetrying()])
 
-    with (patch.object(receiver.websockets, "connect", connect),
-          patch.object(receiver.asyncio, "sleep", sleep), pytest.raises(StopRetrying)):
+    with (
+        patch.object(receiver.websockets, "connect", connect),
+        patch.object(receiver.asyncio, "sleep", sleep),
+        pytest.raises(StopRetrying),
+    ):
         await receiver.connect_ais_stream()
 
     assert connect.call_count == 2
