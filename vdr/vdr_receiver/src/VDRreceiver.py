@@ -8,7 +8,6 @@ import pynmea2
 import asyncio
 import threading
 import websockets
-import ssl
 from urllib.parse import urlencode
 from SystemStatus import SystemStatus
 from SystemHeader import SystemHeader
@@ -57,14 +56,9 @@ status = SystemStatus(site, enable_ais)
 header = SystemHeader(site, enable_ais)
 
 async def connect_ais_stream():
-    # Create an SSL context that does not verify certificates
-    ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    ssl_context.check_hostname = False
-    ssl_context.verify_mode = ssl.CERT_NONE
-
     while True:
         try:
-            async with websockets.connect(build_stream_url(), ssl=ssl_context) as websocket:
+            async with websockets.connect(build_stream_url()) as websocket:
                 await websocket.send(build_subscribe_message())
 
                 while True:

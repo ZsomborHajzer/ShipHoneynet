@@ -173,11 +173,8 @@ async def test_ingests_recorded_position_report_and_ignores_static_data(
 
     assert connect.call_count == 2
     assert connect.call_args_list[0].args == (receiver.ais_source_url,)
-    assert isinstance(connect.call_args_list[0].kwargs["ssl"], receiver.ssl.SSLContext)
-    assert (
-        connect.call_args_list[0].kwargs["ssl"]
-        is connect.call_args_list[1].kwargs["ssl"]
-    )
+    # No custom SSL context: websockets then verifies the server certificate.
+    assert "ssl" not in connect.call_args_list[0].kwargs
     assert len(websocket.sent_messages) == 2
     initial_subscription = json.loads(websocket.sent_messages[0])
     recentered_subscription = json.loads(websocket.sent_messages[1])
