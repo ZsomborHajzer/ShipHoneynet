@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from asyncio import sleep, to_thread
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 from datetime import UTC, datetime
 from time import monotonic
 from typing import Protocol
@@ -127,14 +127,17 @@ async def vessel_ticks(
     store: _StateReader,
     mmsi: int,
     *,
+    interval_seconds: float = _TICK_SECONDS,
     clock: Callable[[], datetime] | None = None,
-) -> AsyncIterator[VesselState]:
-    """Poll the P1 state store at 1 Hz and yield one snapshot per tick after seeding.
+) -> AsyncGenerator[VesselState]:
+    """Poll the state store and yield one snapshot per tick after seeding.
 
     RedisStateStore supplies read_state. A missing hash after seeding leaves the
-    local prediction running. Monotonic deadlines avoid accumulating processing
-    delay, and missed intervals are skipped if the reader or consumer runs late.
+    local prediction running. Ticks default to 1 Hz. Monotonic deadlines avoid
+    accumulating processing delay, and missed intervals are skipped if late.
     """
+    if not math.isfinite(interval_seconds) or interval_seconds <= 0:
+        raise ValueError("tick interval must be finite and positive")
     model = ShipStateModel(mmsi)
     deadline = monotonic()
     while True:
@@ -144,10 +147,10 @@ async def vessel_ticks(
         if snapshot is not None:
             yield snapshot
 
-        deadline += _TICK_SECONDS
+        deadline += interval_seconds
         remaining = deadline - monotonic()
         if remaining < 0:
-            missed_ticks = math.ceil(-remaining / _TICK_SECONDS)
-            deadline += missed_ticks * _TICK_SECONDS
-            remaining += missed_ticks * _TICK_SECONDS
+            missed_ticks = math.ceil(-remaining / interval_seconds)
+            deadline += missed_ticks * interval_seconds
+            remaining += missed_ticks * interval_seconds
         await sleep(remaining)
