@@ -7,12 +7,13 @@ import json
 import sys
 import types
 from pathlib import Path
+from typing import Any, Self
 from unittest.mock import AsyncMock, Mock, call, patch
 
 import pytest
 
 
-def load_receiver_module(api_key=None):
+def load_receiver_module(api_key: str | None = None) -> types.ModuleType:
     """Load the receiver with mocked external dependencies and an optional API key."""
     source_path = (
         Path(__file__).resolve().parents[1]
@@ -23,31 +24,33 @@ def load_receiver_module(api_key=None):
     )
     bbox_path = source_path.parent / "DynamicBoundingBox.py"
     bbox_spec = importlib.util.spec_from_file_location("DynamicBoundingBox", bbox_path)
+    assert bbox_spec is not None and bbox_spec.loader is not None
     bbox_module = importlib.util.module_from_spec(bbox_spec)
     bbox_spec.loader.exec_module(bbox_module)
 
-    fake_pynmea2 = types.ModuleType("pynmea2")
-    fake_pynmea2.ParseError = type("ParseError", (Exception,), {})
-    fake_pynmea2.parse = Mock()
-    fake_pynmea2.types = types.SimpleNamespace(
-        talker=types.SimpleNamespace(
-            GGA=type("GGA", (), {}),
-            HDG=type("HDG", (), {}),
-            GSV=type("GSV", (), {}),
-        )
+    fake_pynmea2 = types.SimpleNamespace(
+        ParseError=type("ParseError", (Exception,), {}),
+        parse=Mock(),
+        types=types.SimpleNamespace(
+            talker=types.SimpleNamespace(
+                GGA=type("GGA", (), {}),
+                HDG=type("HDG", (), {}),
+                GSV=type("GSV", (), {}),
+            )
+        ),
     )
 
-    fake_websockets = types.ModuleType("websockets")
-    fake_websockets.ConnectionClosed = type("ConnectionClosed", (Exception,), {})
-    fake_websockets.connect = Mock()
+    fake_websockets = types.SimpleNamespace(
+        ConnectionClosed=type("ConnectionClosed", (Exception,), {}),
+        connect=Mock(),
+    )
 
-    fake_status = types.ModuleType("SystemStatus")
-    fake_status.SystemStatus = Mock()
-    fake_header = types.ModuleType("SystemHeader")
-    fake_header.SystemHeader = Mock()
-    fake_dotenv = types.ModuleType("dotenv")
-    fake_dotenv.dotenv_values = Mock(
-        return_value={"AIS_SOURCE_TOKEN": api_key} if api_key is not None else {}
+    fake_status = types.SimpleNamespace(SystemStatus=Mock())
+    fake_header = types.SimpleNamespace(SystemHeader=Mock())
+    fake_dotenv = types.SimpleNamespace(
+        dotenv_values=Mock(
+            return_value={"AIS_SOURCE_TOKEN": api_key} if api_key is not None else {}
+        )
     )
 
     dependencies = {
@@ -62,6 +65,7 @@ def load_receiver_module(api_key=None):
         spec = importlib.util.spec_from_file_location(
             "VDRreceiver_ais_ingest_test", source_path
         )
+        assert spec is not None and spec.loader is not None
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
     return module
@@ -74,24 +78,25 @@ class StopRetrying(Exception):
 class FakeWebSocket:
     """Provide an async WebSocket context backed by queued messages."""
 
-    def __init__(self, messages):
+    def __init__(self, messages: list[str]) -> None:
         """Initialize incoming messages and collect outgoing messages."""
         self.messages = iter(messages)
-        self.sent_messages = []
+        self.sent_messages: list[str] = []
 
-    async def __aenter__(self):
+    async def __aenter__(self) -> Self:
         """Enter the fake WebSocket context."""
         return self
 
-    async def __aexit__(self, exc_type, exc_value, traceback):
+    async def __aexit__(
+        self, exc_type: object, exc_value: object, traceback: object
+    ) -> None:
         """Leave the fake context without suppressing exceptions."""
-        return False
 
-    async def send(self, message):
+    async def send(self, message: str) -> None:
         """Record a message sent by the receiver."""
         self.sent_messages.append(message)
 
-    async def recv(self):
+    async def recv(self) -> str:
         """Return the next queued message or simulate a dropped connection."""
         try:
             return next(self.messages)
@@ -106,23 +111,22 @@ class StopReceiving(Exception):
 class FakeSocket:
     """Provide a context-managed socket backed by queued payloads."""
 
-    def __init__(self, payloads):
+    def __init__(self, payloads: list[bytes]) -> None:
         """Initialize the payload queue for the fake socket."""
         self.payloads = iter(payloads)
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         """Enter the fake socket context."""
         return self
 
-    def __exit__(self, exc_type, exc_value, traceback):
+    def __exit__(self, exc_type: object, exc_value: object, traceback: object) -> None:
         """Leave the fake context without suppressing exceptions."""
-        return False
 
-    def connect(self, address):
+    def connect(self, address: tuple[str, int]) -> None:
         """Record the address used to connect the fake socket."""
         self.address = address
 
-    def recv(self, size):
+    def recv(self, size: int) -> bytes:
         """Return the next queued payload or stop when the queue is empty."""
         try:
             return next(self.payloads)
@@ -131,7 +135,7 @@ class FakeSocket:
 
 
 @pytest.fixture
-def recorded_ais_samples():
+def recorded_ais_samples() -> tuple[dict[str, Any], dict[str, Any]]:
     """Load the recorded position and static-data AIS messages."""
     fixture_path = Path(__file__).parent / "fixtures" / "position_report_sample.json"
     with fixture_path.open(encoding="utf-8") as fixture_file:
@@ -147,8 +151,8 @@ def recorded_ais_samples():
 
 @pytest.mark.asyncio
 async def test_ingests_recorded_position_report_and_ignores_static_data(
-    recorded_ais_samples,
-):
+    recorded_ais_samples: tuple[dict[str, Any], dict[str, Any]],
+) -> None:
     """Verify mocked ingestion, subscription updates, and handling of static data."""
     position_report, static_data_report = recorded_ais_samples
     receiver = load_receiver_module()
@@ -198,7 +202,7 @@ async def test_ingests_recorded_position_report_and_ignores_static_data(
 
 
 @pytest.mark.asyncio
-async def test_malformed_position_report_is_logged_without_status_update():
+async def test_malformed_position_report_is_logged_without_status_update() -> None:
     """Verify malformed position events are logged without updating receiver state."""
     receiver = load_receiver_module()
     websocket = FakeWebSocket(
@@ -221,7 +225,7 @@ async def test_malformed_position_report_is_logged_without_status_update():
     receiver.header.add_ais.assert_not_called()
 
 
-def test_native_stream_token_uses_personal_area_quota():
+def test_native_stream_token_uses_personal_area_quota() -> None:
     """Verify a configured native-stream token selects the personal area quota."""
     receiver = load_receiver_module("personal token+")
 
@@ -232,7 +236,7 @@ def test_native_stream_token_uses_personal_area_quota():
     assert receiver.ais_bbox.max_area_square_degrees == 400.0
 
 
-def test_start_websocket_runs_the_async_receiver():
+def test_start_websocket_runs_the_async_receiver() -> None:
     """Verify the WebSocket entry point schedules the async receiver."""
     receiver = load_receiver_module()
 
@@ -245,7 +249,7 @@ def test_start_websocket_runs_the_async_receiver():
     run.assert_called_once_with(connect.return_value)
 
 
-def test_main_dispatches_gga_hdg_and_gsv_without_starting_a_thread():
+def test_main_dispatches_gga_hdg_and_gsv_without_starting_a_thread() -> None:
     """Verify NMEA sentence types update the expected status and header fields."""
     receiver = load_receiver_module()
     GGA = receiver.pynmea2.types.talker.GGA

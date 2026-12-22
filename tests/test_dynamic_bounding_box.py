@@ -2,12 +2,14 @@
 
 import importlib.util
 import json
+import types
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 
-def load_bbox_module():
+def load_bbox_module() -> types.ModuleType:
     """Load the bounding-box module directly from the receiver source tree."""
     source_path = (
         Path(__file__).resolve().parents[1]
@@ -19,13 +21,14 @@ def load_bbox_module():
     spec = importlib.util.spec_from_file_location(
         "DynamicBoundingBox_under_test", source_path
     )
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 @pytest.fixture
-def bbox_test_data():
+def bbox_test_data() -> tuple[Any, dict[str, Any]]:
     """Provide the bounding-box class and a recorded position report."""
     fixture_path = Path(__file__).parent / "fixtures" / "position_report_sample.json"
     with fixture_path.open(encoding="utf-8") as fixture_file:
@@ -36,14 +39,17 @@ def bbox_test_data():
     return load_bbox_module().DynamicBoundingBox, position_report
 
 
-def test_bbox_uses_full_quota_and_recenters_on_each_fresh_position(bbox_test_data):
+def test_bbox_uses_full_quota_and_recenters_on_each_fresh_position(
+    bbox_test_data: tuple[Any, dict[str, Any]],
+) -> None:
     """Verify fresh fixes recenter a bounding box that uses the full quota."""
     BoundingBox, position_report = bbox_test_data
     bbox = BoundingBox()
     latitude = position_report["lat"]
     longitude = position_report["lon"]
 
-    assert bbox.bbox is None
+    initial_bounds = bbox.bbox
+    assert initial_bounds is None
     bbox.update_position(latitude, longitude)
     first_bounds = bbox.bbox
     assert (first_bounds[0] + first_bounds[2]) / 2 == pytest.approx(latitude)
@@ -62,7 +68,9 @@ def test_bbox_uses_full_quota_and_recenters_on_each_fresh_position(bbox_test_dat
     assert bbox.area_square_degrees == 400.0
 
 
-def test_bbox_preserves_full_quota_at_geographic_edges(bbox_test_data):
+def test_bbox_preserves_full_quota_at_geographic_edges(
+    bbox_test_data: tuple[Any, dict[str, Any]],
+) -> None:
     """Verify the full quota is retained when the vessel is at map boundaries."""
     BoundingBox, _ = bbox_test_data
     bbox = BoundingBox()
@@ -72,7 +80,9 @@ def test_bbox_preserves_full_quota_at_geographic_edges(bbox_test_data):
     assert bbox.area_square_degrees == 400.0
 
 
-def test_bbox_uses_the_configured_quota(bbox_test_data):
+def test_bbox_uses_the_configured_quota(
+    bbox_test_data: tuple[Any, dict[str, Any]],
+) -> None:
     """Verify a custom area quota is reflected in the generated bounding box."""
     BoundingBox, position_report = bbox_test_data
     bbox = BoundingBox(max_area_square_degrees=100.0)
