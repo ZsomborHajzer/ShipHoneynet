@@ -95,7 +95,8 @@ async def connect_ais_stream():
                     except ValueError as e:
                         print("Invalid AIS position: " + str(e))
 
-        except (websockets.ConnectionClosed, OSError) as e:
+        # WebSocketException covers a dropped connection and a refused handshake.
+        except (websockets.WebSocketException, OSError) as e:
             print("CONNECTION TO AIS SOURCE LOST!! Trying to reconnect in 3 seconds... Error message: " + str(e))
 
             await asyncio.sleep(3)

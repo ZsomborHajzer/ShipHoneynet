@@ -47,7 +47,7 @@ def load_receiver_module(
     )
 
     fake_websockets = types.SimpleNamespace(
-        ConnectionClosed=type("ConnectionClosed", (Exception,), {}),
+        WebSocketException=type("WebSocketException", (Exception,), {}),
         connect=Mock(),
     )
 

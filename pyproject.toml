@@ -42,3 +42,4 @@ files = ["src", "tests"]
 [tool.pytest]
 testpaths = ["tests"]
 addopts = ["--cov=honeynet_traffic"]
+asyncio_default_fixture_loop_scope = "function"

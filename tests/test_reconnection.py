@@ -25,7 +25,7 @@ def load_receiver_module() -> types.ModuleType:
     bbox_module = importlib.util.module_from_spec(bbox_spec)
     bbox_spec.loader.exec_module(bbox_module)
     fake_websockets = types.SimpleNamespace(
-        ConnectionClosed=type("ConnectionClosed", (Exception,), {}),
+        WebSocketException=type("WebSocketException", (Exception,), {}),
         connect=Mock(),
     )
     fake_status = types.SimpleNamespace(SystemStatus=Mock())
@@ -74,9 +74,10 @@ class DisconnectingWebSocket:
 
 @pytest.mark.asyncio
 async def test_retries_after_disconnect_and_waits_three_seconds() -> None:
-    """Verify disconnects trigger reconnect attempts separated by three seconds."""
+    """Verify a dropped connection and a refused handshake are retried after 3 s."""
     receiver = load_receiver_module()
-    connect = Mock(side_effect=[DisconnectingWebSocket(), OSError("reconnect failed")])
+    refused = receiver.websockets.WebSocketException("HTTP 429")
+    connect = Mock(side_effect=[DisconnectingWebSocket(), refused])
     sleep = AsyncMock(side_effect=[None, StopRetrying()])
 
     with (
