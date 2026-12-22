@@ -20,11 +20,14 @@ site = "cobham"
 
 config = dotenv_values(".env")
 
-enable_ais = True
 ais_source_url = "wss://ais.openwaters.io/v1/stream"
 ais_source_key = config.get("OPENWATERS_AIS_TOKEN") #openwaters also works without API token, but then it has lower limits
 
-ship_mmsi = config.get("MMSI", 244710742) #244710742 is the default MMSI.
+# Open Waters only accepts the MMSI as a number. Without an MMSI, AIS is off
+# and the position comes from the VDR replay.
+mmsi = config.get("MMSI")
+ship_mmsi = int(mmsi) if mmsi else None
+enable_ais = ship_mmsi is not None
 
 ais_bbox = DynamicBoundingBox(
     max_area_square_degrees=400.0 if ais_source_key else 100.0
@@ -109,7 +112,10 @@ def start_websocket():
 
 def main():
     # Start the WebSocket connection in a separate thread
-    threading.Thread(target=start_websocket).start()
+    if enable_ais:
+        threading.Thread(target=start_websocket).start()
+    else:
+        print("MMSI is not set, so AIS is off")
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.connect((HOST, PORT))

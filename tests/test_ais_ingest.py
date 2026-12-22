@@ -13,8 +13,10 @@ from unittest.mock import AsyncMock, Mock, call, patch
 import pytest
 
 
-def load_receiver_module(api_key: str | None = None) -> types.ModuleType:
-    """Load the receiver with mocked external dependencies and an optional API key."""
+def load_receiver_module(
+    api_key: str | None = None, mmsi: str | None = "244710742"
+) -> types.ModuleType:
+    """Load the receiver with mocked dependencies and the given .env values."""
     source_path = (
         Path(__file__).resolve().parents[1]
         / "vdr"
@@ -47,12 +49,9 @@ def load_receiver_module(api_key: str | None = None) -> types.ModuleType:
 
     fake_status = types.SimpleNamespace(SystemStatus=Mock())
     fake_header = types.SimpleNamespace(SystemHeader=Mock())
+    env = {"OPENWATERS_AIS_TOKEN": api_key, "MMSI": mmsi}
     fake_dotenv = types.SimpleNamespace(
-        dotenv_values=Mock(
-            return_value={"OPENWATERS_AIS_TOKEN": api_key}
-            if api_key is not None
-            else {}
-        )
+        dotenv_values=Mock(return_value={k: v for k, v in env.items() if v is not None})
     )
 
     dependencies = {
@@ -283,3 +282,19 @@ def test_main_dispatches_gga_hdg_and_gsv_without_starting_a_thread() -> None:
     receiver.header.add_gsv.assert_called_once_with(gsv)
     receiver.status.put_file.assert_has_calls([call(), call(), call()])
     receiver.header.put_file.assert_has_calls([call(), call(), call()])
+
+
+def test_without_mmsi_ais_is_off_and_not_started() -> None:
+    """Verify the receiver does not connect to the AIS source without an MMSI."""
+    receiver = load_receiver_module(mmsi=None)
+
+    with (
+        patch.object(receiver.threading, "Thread") as thread,
+        patch.object(receiver.socket, "socket", return_value=FakeSocket([])),
+        contextlib.redirect_stdout(io.StringIO()),
+        pytest.raises(StopReceiving),
+    ):
+        receiver.main()
+
+    assert receiver.enable_ais is False
+    thread.assert_not_called()
