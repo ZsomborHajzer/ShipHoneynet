@@ -11,6 +11,9 @@ env/
 build/
 develop-eggs/
 dist/
+# The Docker builds need these two dist/ folders
+!docker/redis/dist/
+!docker/tanner/dist/
 downloads/
 eggs/
 .eggs/
