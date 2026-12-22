@@ -16,6 +16,7 @@ repos:
         pass_filenames: false
         # When new code imports a library (pydantic, redis, ...), add it here
         # under additional_dependencies so mypy can type-check against it.
+        additional_dependencies: ["pytest>=9.0"]
 
   - repo: https://github.com/Yelp/detect-secrets
     rev: v1.5.0
