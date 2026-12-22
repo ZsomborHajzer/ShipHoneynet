@@ -49,7 +49,9 @@ def load_receiver_module(api_key: str | None = None) -> types.ModuleType:
     fake_header = types.SimpleNamespace(SystemHeader=Mock())
     fake_dotenv = types.SimpleNamespace(
         dotenv_values=Mock(
-            return_value={"AIS_SOURCE_TOKEN": api_key} if api_key is not None else {}
+            return_value={"OPENWATERS_AIS_TOKEN": api_key}
+            if api_key is not None
+            else {}
         )
     )
 

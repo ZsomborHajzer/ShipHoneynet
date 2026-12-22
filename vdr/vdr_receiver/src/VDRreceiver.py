@@ -22,7 +22,7 @@ config = dotenv_values(".env")
 
 enable_ais = True
 ais_source_url = "wss://ais.openwaters.io/v1/stream"
-ais_source_key = config.get("AIS_SOURCE_TOKEN") #openwaters also works without API token, but then it has lower limits
+ais_source_key = config.get("OPENWATERS_AIS_TOKEN") #openwaters also works without API token, but then it has lower limits
 
 ship_mmsi = config.get("MMSI", 244710742) #244710742 is the default MMSI.
 
