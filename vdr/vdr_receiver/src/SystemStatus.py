@@ -48,9 +48,11 @@ class SystemStatus:
             "lpwr": "2,4,1",
             "ltar": "3,4,0",
             "ltr": "5,3,0",
-            "lsr": "4,4,0",
-            "ais_recv_timestamp": datetime.now(timezone.utc)
+            "lsr": "4,4,0"
         }
+        # Time of the last AIS message, for gap handling. Not in self.data,
+        # because everything there is written to the page attackers can read.
+        self.ais_recv_timestamp = datetime.now(timezone.utc)
 
     def add_gga(self, msg: pynmea2.GGA):
         if not self.enable_ais:
@@ -82,4 +84,4 @@ class SystemStatus:
 
 
     def set_ais_recv_timestamp(self, ais_recv_timestamp):
-        self.data["ais_recv_timestamp"] = ais_recv_timestamp
+        self.ais_recv_timestamp = ais_recv_timestamp
