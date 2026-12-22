@@ -64,7 +64,6 @@ def load_receiver_module(api_key=None):
 class StopRetrying(Exception):
     """Stop the mocked reconnect loop during tests."""
 
-    pass
 
 
 class FakeWebSocket:
@@ -98,7 +97,6 @@ class FakeWebSocket:
 class StopReceiving(Exception):
     """Stop the mocked TCP receiver loop after its queued payloads are consumed."""
 
-    pass
 
 
 class FakeSocket:
@@ -157,9 +155,8 @@ async def test_ingests_recorded_position_report_and_ignores_static_data(
 
     with patch.object(receiver.websockets, "connect", connect), patch.object(
         receiver.asyncio, "sleep", sleep
-    ), contextlib.redirect_stdout(io.StringIO()):
-        with pytest.raises(StopRetrying):
-            await receiver.connect_ais_stream()
+    ), contextlib.redirect_stdout(io.StringIO()), pytest.raises(StopRetrying):
+        await receiver.connect_ais_stream()
 
     assert connect.call_count == 2
     assert connect.call_args_list[0].args == (receiver.ais_source_url,)
@@ -201,9 +198,8 @@ async def test_malformed_position_report_is_logged_without_status_update():
 
     with patch.object(receiver.websockets, "connect", connect), patch.object(
         receiver.asyncio, "sleep", sleep
-    ), contextlib.redirect_stdout(io.StringIO()) as output:
-        with pytest.raises(StopRetrying):
-            await receiver.connect_ais_stream()
+    ), contextlib.redirect_stdout(io.StringIO()) as output, pytest.raises(StopRetrying):
+        await receiver.connect_ais_stream()
 
     assert "KeyError" in output.getvalue()
     receiver.status.add_ais.assert_not_called()
@@ -247,9 +243,8 @@ def test_main_dispatches_gga_hdg_and_gsv_without_starting_a_thread():
 
     with patch.object(receiver.threading, "Thread") as thread, patch.object(
         receiver.socket, "socket", return_value=fake_socket
-    ), contextlib.redirect_stdout(io.StringIO()):
-        with pytest.raises(StopReceiving):
-            receiver.main()
+    ), contextlib.redirect_stdout(io.StringIO()), pytest.raises(StopReceiving):
+        receiver.main()
 
     thread.assert_called_once_with(target=receiver.start_websocket)
     thread.return_value.start.assert_called_once_with()

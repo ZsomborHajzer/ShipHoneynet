@@ -46,7 +46,6 @@ def load_receiver_module():
 class StopRetrying(Exception):
     """Stop the mocked reconnect loop after the expected retry assertions."""
 
-    pass
 
 
 class DisconnectingWebSocket:
@@ -58,7 +57,6 @@ class DisconnectingWebSocket:
 
     async def send(self, message):
         """Accept subscription messages without sending them over a network."""
-        pass
 
     async def __aexit__(self, exc_type, exc_value, traceback):
         """Exit the fake WebSocket context without suppressing exceptions."""
@@ -77,9 +75,8 @@ async def test_retries_after_disconnect_and_waits_three_seconds():
     sleep = AsyncMock(side_effect=[None, StopRetrying()])
 
     with (patch.object(receiver.websockets, "connect", connect),
-          patch.object(receiver.asyncio, "sleep", sleep)):
-        with pytest.raises(StopRetrying):
-            await receiver.connect_ais_stream()
+          patch.object(receiver.asyncio, "sleep", sleep), pytest.raises(StopRetrying)):
+        await receiver.connect_ais_stream()
 
     assert connect.call_count == 2
     assert sleep.await_args_list == [call(3), call(3)]
