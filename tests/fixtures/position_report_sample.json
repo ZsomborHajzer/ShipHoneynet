@@ -1,7 +1,7 @@
 [
   {
     "type": "event",
-    "id": "804f4a70d54f1ca728dc1d75e852160e",
+    "id": "sample-position-report",
     "time": "2026-12-07T20:44:42Z",
     "source": "aishub",
     "license": "aishub-terms",
@@ -36,7 +36,7 @@
   },
   {
     "type": "event",
-    "id": "ded98355d9745e97e250267325d5089f",
+    "id": "sample-static-data",
     "time": "2026-12-07T21:03:49.492074565Z",
     "source": "aisstream",
     "license": "aisstream-io-terms",
