@@ -50,8 +50,6 @@ def build_subscribe_message():
     return json.dumps(subscription)
 
 
-default_subscribe_message = build_subscribe_message()
-
 status = SystemStatus(site, enable_ais)
 header = SystemHeader(site, enable_ais)
 
