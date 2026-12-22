@@ -30,7 +30,6 @@ def load_receiver_module() -> types.ModuleType:
     )
     fake_status = types.SimpleNamespace(SystemStatus=Mock())
     fake_header = types.SimpleNamespace(SystemHeader=Mock())
-    fake_dotenv = types.SimpleNamespace(dotenv_values=Mock(return_value={}))
 
     dependencies = {
         "pynmea2": types.ModuleType("pynmea2"),
@@ -38,7 +37,6 @@ def load_receiver_module() -> types.ModuleType:
         "SystemStatus": fake_status,
         "SystemHeader": fake_header,
         "DynamicBoundingBox": bbox_module,
-        "dotenv": fake_dotenv,
     }
     with patch.dict(sys.modules, dependencies):
         spec = importlib.util.spec_from_file_location(

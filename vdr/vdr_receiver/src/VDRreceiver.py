@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import os
 import socket
 from datetime import datetime, timezone
 
@@ -12,20 +13,18 @@ from urllib.parse import urlencode
 from SystemStatus import SystemStatus
 from SystemHeader import SystemHeader
 from DynamicBoundingBox import DynamicBoundingBox
-from dotenv import dotenv_values
 
 HOST = "vdr_player" 
 PORT = 50100
 site = "cobham"
 
-config = dotenv_values(".env")
-
+# Settings come from .env, which docker-compose.yml passes in (see .env.example).
 ais_source_url = "wss://ais.openwaters.io/v1/stream"
-ais_source_key = config.get("OPENWATERS_AIS_TOKEN") #openwaters also works without API token, but then it has lower limits
+ais_source_key = os.environ.get("OPENWATERS_AIS_TOKEN") #openwaters also works without API token, but then it has lower limits
 
 # Open Waters only accepts the MMSI as a number. Without an MMSI, AIS is off
 # and the position comes from the VDR replay.
-mmsi = config.get("MMSI")
+mmsi = os.environ.get("MMSI")
 ship_mmsi = int(mmsi) if mmsi else None
 enable_ais = ship_mmsi is not None
 

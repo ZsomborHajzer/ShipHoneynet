@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import sys
 import types
 from pathlib import Path
@@ -14,9 +15,12 @@ import pytest
 
 
 def load_receiver_module(
-    api_key: str | None = None, mmsi: str | None = "244710742"
+    api_key: str = "", mmsi: str = "244710742"
 ) -> types.ModuleType:
-    """Load the receiver with mocked dependencies and the given .env values."""
+    """Load the receiver with mocked dependencies and the given .env values.
+
+    An empty value means "not set", like docker-compose passes it.
+    """
     source_path = (
         Path(__file__).resolve().parents[1]
         / "vdr"
@@ -50,9 +54,6 @@ def load_receiver_module(
     fake_status = types.SimpleNamespace(SystemStatus=Mock())
     fake_header = types.SimpleNamespace(SystemHeader=Mock())
     env = {"OPENWATERS_AIS_TOKEN": api_key, "MMSI": mmsi}
-    fake_dotenv = types.SimpleNamespace(
-        dotenv_values=Mock(return_value={k: v for k, v in env.items() if v is not None})
-    )
 
     dependencies = {
         "pynmea2": fake_pynmea2,
@@ -60,9 +61,8 @@ def load_receiver_module(
         "SystemStatus": fake_status,
         "SystemHeader": fake_header,
         "DynamicBoundingBox": bbox_module,
-        "dotenv": fake_dotenv,
     }
-    with patch.dict(sys.modules, dependencies):
+    with patch.dict(sys.modules, dependencies), patch.dict(os.environ, env):
         spec = importlib.util.spec_from_file_location(
             "VDRreceiver_ais_ingest_test", source_path
         )
@@ -286,7 +286,7 @@ def test_main_dispatches_gga_hdg_and_gsv_without_starting_a_thread() -> None:
 
 def test_without_mmsi_ais_is_off_and_not_started() -> None:
     """Verify the receiver does not connect to the AIS source without an MMSI."""
-    receiver = load_receiver_module(mmsi=None)
+    receiver = load_receiver_module(mmsi="")
 
     with (
         patch.object(receiver.threading, "Thread") as thread,
