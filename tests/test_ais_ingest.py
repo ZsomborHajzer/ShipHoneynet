@@ -204,10 +204,10 @@ async def test_ingests_recorded_position_report_and_ignores_static_data(
 
 @pytest.mark.asyncio
 async def test_malformed_position_report_is_logged_without_status_update() -> None:
-    """Verify malformed position events are logged without updating receiver state."""
+    """Verify malformed frames are logged without updating receiver state."""
     receiver = load_receiver_module()
     websocket = FakeWebSocket(
-        [json.dumps({"msg_type": "PositionReport", "mmsi": 244710742})]
+        ["not json", json.dumps({"msg_type": "PositionReport", "mmsi": 244710742})]
     )
     connect = Mock(side_effect=[websocket, OSError("test reconnect")])
     sleep = AsyncMock(side_effect=StopRetrying())
@@ -220,6 +220,7 @@ async def test_malformed_position_report_is_logged_without_status_update() -> No
     ):
         await receiver.connect_ais_stream()
 
+    assert "Invalid JSON" in output.getvalue()
     assert "KeyError" in output.getvalue()
     receiver.status.add_ais.assert_not_called()
     receiver.status.set_ais_recv_timestamp.assert_not_called()

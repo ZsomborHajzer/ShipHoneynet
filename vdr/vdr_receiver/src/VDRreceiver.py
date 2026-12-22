@@ -69,7 +69,11 @@ async def connect_ais_stream():
 
                 while True:
                     message_json = await websocket.recv()
-                    message = json.loads(message_json)
+                    try:
+                        message = json.loads(message_json)
+                    except json.JSONDecodeError as e:
+                        print("Invalid JSON from AIS source: " + str(e))
+                        continue
 
                     print(message)
 
