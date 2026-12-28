@@ -1,5 +1,14 @@
 """Vessel state schema, persistence, merging, and gap handling."""
 
+from honeynet_traffic.state.merge import (
+    DynamicAISUpdate,
+    StaticAISUpdate,
+    VesselStateMerger,
+    merge_dynamic_update,
+    merge_static_update,
+    parse_ais_timestamp,
+    parse_openwaters_message,
+)
 from honeynet_traffic.state.models import (
     PositionSourceKind,
     VesselDimensions,
@@ -18,10 +27,17 @@ __all__ = [
     "AIS_RAW_CHANNEL",
     "STATE_KEY_PREFIX",
     "STATE_UPDATED_CHANNEL",
+    "DynamicAISUpdate",
     "PositionSourceKind",
     "RedisHashClient",
     "RedisStateStore",
+    "StaticAISUpdate",
     "VesselDimensions",
     "VesselState",
+    "VesselStateMerger",
+    "merge_dynamic_update",
+    "merge_static_update",
+    "parse_ais_timestamp",
+    "parse_openwaters_message",
     "state_key",
 ]
