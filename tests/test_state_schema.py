@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from pydantic import ValidationError
@@ -99,7 +99,7 @@ def _sample_state() -> VesselState:
         heading=149.0,
         rot=0.0,
         nav_status=0,
-        timestamp=datetime(2026, 12, 7, 20, 44, 42, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 12, 7, 20, 44, 42, tzinfo=UTC),
         name="OERD",
         imo=9268863,
         callsign="PE7941",
@@ -108,7 +108,7 @@ def _sample_state() -> VesselState:
         draught=1.4,
         destination="AMELAND-HOLWERD VV",
         stale=False,
-        last_updated_at=datetime(2026, 12, 7, 20, 44, 43, tzinfo=timezone.utc),
+        last_updated_at=datetime(2026, 12, 7, 20, 44, 43, tzinfo=UTC),
         position_source="ais",
     )
 
@@ -137,7 +137,7 @@ def test_vessel_state_redis_mapping_round_trip_full_and_minimal() -> None:
         mmsi=244710742,
         lat=53.43,
         lon=5.77,
-        timestamp=datetime(2026, 12, 7, 20, 44, 42, tzinfo=timezone.utc),
+        timestamp=datetime(2026, 12, 7, 20, 44, 42, tzinfo=UTC),
     )
     minimal_mapping = minimal.to_redis_mapping()
     assert minimal_mapping["name"] == ""
@@ -147,7 +147,7 @@ def test_vessel_state_redis_mapping_round_trip_full_and_minimal() -> None:
 
 def test_vessel_state_boundary_validation() -> None:
     """Invalid boundary values fail validation at the model boundary."""
-    ts = datetime(2026, 12, 7, 20, 44, 42, tzinfo=timezone.utc)
+    ts = datetime(2026, 12, 7, 20, 44, 42, tzinfo=UTC)
 
     with pytest.raises(ValidationError):
         VesselState(mmsi=12345, lat=53.0, lon=5.0, timestamp=ts)
@@ -182,7 +182,7 @@ def test_vessel_state_normalizes_utc_and_text_padding() -> None:
         callsign="   ",
         destination="@@@",
     )
-    assert state.timestamp == datetime(2026, 12, 7, 20, 44, 42, tzinfo=timezone.utc)
+    assert state.timestamp == datetime(2026, 12, 7, 20, 44, 42, tzinfo=UTC)
     assert state.name == "OERD"
     assert state.callsign is None
     assert state.destination is None
