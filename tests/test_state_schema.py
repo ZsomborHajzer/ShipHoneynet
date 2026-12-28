@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import os
+from collections.abc import Iterator, Mapping
 from datetime import UTC, datetime, timedelta, timezone
+from uuid import uuid4
 
 import pytest
+import redis
 from pydantic import ValidationError
 
 from honeynet_traffic.state import (
@@ -228,6 +231,44 @@ def test_state_key_rejects_invalid_mmsi() -> None:
     assert state_key(244710742) == "state:244710742"
     with pytest.raises(ValueError, match="9-digit"):
         state_key(42)
+
+
+@pytest.fixture
+def redis_client() -> Iterator[redis.Redis]:
+    """Connect to a real Redis instance dedicated to integration tests."""
+    url = os.environ.get("TRAFFIC_TEST_REDIS_URL")
+    if not url:
+        pytest.skip("set TRAFFIC_TEST_REDIS_URL to an isolated Redis test instance")
+    with redis.Redis.from_url(url, decode_responses=True, socket_timeout=5) as client:
+        client.ping()
+        yield client
+
+
+def test_redis_state_store_round_trip_on_real_redis(
+    redis_client: redis.Redis,
+) -> None:
+    """Write, verify, and clean up state:<mmsi> against a real Redis instance."""
+    mmsi = 100_000_000 + uuid4().int % 900_000_000
+    state = _sample_state().model_copy(update={"mmsi": mmsi})
+    key = state_key(mmsi)
+    store = RedisStateStore(redis_client, ttl_seconds=60)
+
+    try:
+        assert store.write_state(state) == key
+        raw_hash = redis_client.hgetall(key)
+        assert isinstance(raw_hash, Mapping)
+        assert raw_hash["mmsi"] == str(mmsi)
+        assert raw_hash["name"] == "OERD"
+
+        ttl = redis_client.ttl(key)
+        assert isinstance(ttl, int) and ttl > 0
+
+        assert store.read_state(mmsi) == state
+    finally:
+        removed = store.delete_state(mmsi)
+
+    assert removed is True
+    assert store.read_state(mmsi) is None
 
 
 def test_static_field_timestamps_round_trip_and_validation() -> None:
