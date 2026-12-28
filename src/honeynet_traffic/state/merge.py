@@ -268,7 +268,9 @@ def merge_dynamic_update(
 ) -> VesselState:
     """Merge a dynamic AIS update (Types 1/2/3) while preserving static fields.
 
-    Out-of-order dynamic updates whose timestamp is strictly earlier than
+    Omitted (``None``) dynamic kinematic fields (``sog``, ``cog``, ``heading``,
+    ``rot``, ``nav_status``) preserve their existing values. Out-of-order
+    dynamic updates whose timestamp is strictly earlier than
     ``current.timestamp`` are ignored deterministically so vessel position and
     kinematics never regress.
     """
@@ -303,11 +305,17 @@ def merge_dynamic_update(
         update={
             "lat": update.lat,
             "lon": update.lon,
-            "sog": update.sog,
-            "cog": update.cog,
-            "heading": update.heading,
-            "rot": update.rot,
-            "nav_status": update.nav_status,
+            "sog": update.sog if update.sog is not None else current.sog,
+            "cog": update.cog if update.cog is not None else current.cog,
+            "heading": (
+                update.heading if update.heading is not None else current.heading
+            ),
+            "rot": update.rot if update.rot is not None else current.rot,
+            "nav_status": (
+                update.nav_status
+                if update.nav_status is not None
+                else current.nav_status
+            ),
             "timestamp": update.timestamp,
             "stale": False,
             "last_updated_at": updated_at,
