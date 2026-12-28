@@ -41,9 +41,11 @@ from honeynet_traffic.state.store import (
 
 __all__ = [
     "AIS_RAW_CHANNEL",
-    "BroadBboxPositionSource",
     "DEFAULT_OPENWATERS_REST_URL",
     "DEFAULT_STALE_THRESHOLD_SECONDS",
+    "STATE_KEY_PREFIX",
+    "STATE_UPDATED_CHANNEL",
+    "BroadBboxPositionSource",
     "DynamicAISUpdate",
     "GapMonitor",
     "InitialPositionNotFoundError",
@@ -53,8 +55,6 @@ __all__ = [
     "PositionSourceKind",
     "RedisHashClient",
     "RedisStateStore",
-    "STATE_KEY_PREFIX",
-    "STATE_UPDATED_CHANNEL",
     "StalenessConfig",
     "StaticAISUpdate",
     "UserInitialPosition",

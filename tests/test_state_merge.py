@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -19,7 +19,7 @@ from honeynet_traffic.state import (
 
 def _ts(hour: int, minute: int = 0, second: int = 0) -> datetime:
     """Create a UTC test timestamp on 2026-12-07."""
-    return datetime(2026, 12, 7, hour, minute, second, tzinfo=timezone.utc)
+    return datetime(2026, 12, 7, hour, minute, second, tzinfo=UTC)
 
 
 def test_static_fields_survive_dynamic_updates() -> None:
@@ -264,3 +264,72 @@ def test_merge_rejects_mismatched_mmsi() -> None:
             state,
             StaticAISUpdate(mmsi=244999999, name="OTHER", timestamp=_ts(20, 45, 0)),
         )
+
+
+def test_missing_heading_speed_and_course_preserve_previous_values() -> None:
+    """Reports missing heading, speed, course, rot, or nav_status keep old values."""
+    merger = VesselStateMerger()
+    initial = merger.apply_dynamic(
+        DynamicAISUpdate(
+            mmsi=244710742,
+            lat=53.433,
+            lon=5.774,
+            sog=10.5,
+            cog=120.0,
+            heading=88.0,
+            rot=1.5,
+            nav_status=0,
+            timestamp=_ts(20, 44, 0),
+        )
+    )
+    assert initial.heading == pytest.approx(88.0)
+
+    partial = merger.apply_dynamic(
+        DynamicAISUpdate(
+            mmsi=244710742,
+            lat=53.440,
+            lon=5.780,
+            sog=None,
+            cog=None,
+            heading=None,
+            rot=None,
+            nav_status=None,
+            timestamp=_ts(20, 45, 0),
+        )
+    )
+    assert partial.lat == pytest.approx(53.440)
+    assert partial.lon == pytest.approx(5.780)
+    assert partial.timestamp == _ts(20, 45, 0)
+    assert partial.heading == pytest.approx(88.0)
+    assert partial.sog == pytest.approx(10.5)
+    assert partial.cog == pytest.approx(120.0)
+    assert partial.rot == pytest.approx(1.5)
+    assert partial.nav_status == 0
+
+    sentinel_event: dict[str, object] = {
+        "time": "2026-12-07T20:46:00Z",
+        "mmsi": 244710742,
+        "msg_type": "PositionReport",
+        "lat": 53.445,
+        "lon": 5.785,
+        "message": {
+            "MessageID": 1,
+            "UserID": 244710742,
+            "RateOfTurn": -128,
+            "Sog": 102.3,
+            "Longitude": 5.785,
+            "Latitude": 53.445,
+            "Cog": 360.0,
+            "TrueHeading": 511,
+        },
+    }
+    after_sentinels = merger.apply_openwaters_message(sentinel_event)
+    assert after_sentinels is not None
+    assert after_sentinels.lat == pytest.approx(53.445)
+    assert after_sentinels.lon == pytest.approx(5.785)
+    assert after_sentinels.timestamp == _ts(20, 46, 0)
+    assert after_sentinels.heading == pytest.approx(88.0)
+    assert after_sentinels.sog == pytest.approx(10.5)
+    assert after_sentinels.cog == pytest.approx(120.0)
+    assert after_sentinels.rot == pytest.approx(1.5)
+    assert after_sentinels.nav_status == 0
