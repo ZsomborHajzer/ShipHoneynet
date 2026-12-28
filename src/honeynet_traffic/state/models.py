@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -20,7 +20,7 @@ def _ensure_utc(value: datetime) -> datetime:
     """Validate that a datetime is timezone-aware and normalize it to UTC."""
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("datetime must be timezone-aware (UTC)")
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 def _decode_redis_token(token: str | bytes) -> str:
@@ -212,7 +212,7 @@ class VesselState(BaseModel):
             "heading": "" if self.heading is None else repr(self.heading),
             "rot": "" if self.rot is None else repr(self.rot),
             "nav_status": "" if self.nav_status is None else str(self.nav_status),
-            "timestamp": self.timestamp.astimezone(timezone.utc).isoformat(),
+            "timestamp": self.timestamp.astimezone(UTC).isoformat(),
             "name": "" if self.name is None else self.name,
             "imo": "" if self.imo is None else str(self.imo),
             "callsign": "" if self.callsign is None else self.callsign,
@@ -226,7 +226,7 @@ class VesselState(BaseModel):
             "last_updated_at": (
                 ""
                 if self.last_updated_at is None
-                else self.last_updated_at.astimezone(timezone.utc).isoformat()
+                else self.last_updated_at.astimezone(UTC).isoformat()
             ),
             "position_source": self.position_source,
         }
