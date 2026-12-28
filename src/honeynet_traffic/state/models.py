@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Mapping
 from datetime import UTC, datetime
@@ -14,6 +15,9 @@ PositionSourceKind = Literal["ais", "rest", "bbox", "user", "dead_reckoning"]
 _OPTIONAL_FLOAT_FIELDS = frozenset({"sog", "cog", "heading", "rot", "draught"})
 _OPTIONAL_INT_FIELDS = frozenset({"nav_status", "imo", "ship_type"})
 _OPTIONAL_STR_FIELDS = frozenset({"name", "callsign", "destination"})
+_STATIC_FIELD_NAMES = frozenset(
+    {"name", "imo", "callsign", "ship_type", "dimensions", "draught", "destination"}
+)
 
 
 def _ensure_utc(value: datetime) -> datetime:
@@ -172,6 +176,10 @@ class VesselState(BaseModel):
         default="ais",
         description="Origin of the current position fix.",
     )
+    static_field_timestamps: dict[str, datetime] = Field(
+        default_factory=dict,
+        description="UTC timestamp of the most recent update for each static field.",
+    )
 
     @field_validator("lat", "lon", "sog", "cog", "heading", "rot", "draught")
     @classmethod
@@ -201,6 +209,19 @@ class VesselState(BaseModel):
         """Trim whitespace/AIS padding and collapse blank strings to None."""
         return _clean_optional_text(value)
 
+    @field_validator("static_field_timestamps")
+    @classmethod
+    def _validate_static_field_timestamps(
+        cls, value: dict[str, datetime]
+    ) -> dict[str, datetime]:
+        """Validate static field keys and normalize all timestamps to UTC."""
+        normalized: dict[str, datetime] = {}
+        for field_name, ts in value.items():
+            if field_name not in _STATIC_FIELD_NAMES:
+                raise ValueError(f"unknown static field timestamp key: {field_name!r}")
+            normalized[field_name] = _ensure_utc(ts)
+        return normalized
+
     def to_redis_mapping(self) -> dict[str, str]:
         """Serialize the vessel state to a flat Redis hash mapping."""
         return {
@@ -229,6 +250,16 @@ class VesselState(BaseModel):
                 else self.last_updated_at.astimezone(UTC).isoformat()
             ),
             "position_source": self.position_source,
+            "static_field_timestamps": (
+                ""
+                if not self.static_field_timestamps
+                else json.dumps(
+                    {
+                        field: ts.astimezone(UTC).isoformat()
+                        for field, ts in sorted(self.static_field_timestamps.items())
+                    }
+                )
+            ),
         }
 
     @classmethod
@@ -278,6 +309,24 @@ class VesselState(BaseModel):
                 parsed[key] = float(raw_value)
             elif key == "timestamp":
                 parsed[key] = datetime.fromisoformat(raw_value)
+            elif key == "static_field_timestamps":
+                if raw_value == "":
+                    parsed[key] = {}
+                else:
+                    loaded_ts: object = json.loads(raw_value)
+                    if not isinstance(loaded_ts, Mapping):
+                        raise TypeError("static_field_timestamps must be a JSON object")
+                    parsed_ts: dict[str, datetime] = {}
+                    for field_name, ts_raw in loaded_ts.items():
+                        if not isinstance(field_name, str) or not isinstance(
+                            ts_raw, str
+                        ):
+                            raise TypeError(
+                                "static_field_timestamps entries must map strings "
+                                "to ISO timestamps"
+                            )
+                        parsed_ts[field_name] = datetime.fromisoformat(ts_raw)
+                    parsed[key] = parsed_ts
             else:
                 parsed[key] = raw_value
 
