@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Protocol, runtime_checkable
 from urllib.error import URLError
 from urllib.parse import quote
@@ -28,7 +28,16 @@ DEFAULT_OPENWATERS_REST_URL = "https://ais.openwaters.io/v1/vessels"
 
 def _utc_now() -> datetime:
     """Return the current UTC time."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
+
+
+def _as_optional_float(value: object) -> float | None:
+    """Convert an arbitrary JSON scalar to float when numeric (excluding bool)."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    return None
 
 
 class StalenessConfig(BaseModel):
@@ -165,7 +174,7 @@ def _default_json_fetcher(
 
     decoded: object = json.loads(raw_body)
     if not isinstance(decoded, Mapping):
-        raise ValueError("expected JSON object from OpenWaters REST endpoint")
+        raise TypeError("expected JSON object from OpenWaters REST endpoint")
     return decoded
 
 
@@ -229,31 +238,52 @@ class OpenWatersRestPositionSource:
                 position_source="rest",
             )
 
-        raw_lat = payload.get("lat")
-        raw_lon = payload.get("lon")
-        if not isinstance(raw_lat, (int, float)) or not isinstance(
-            raw_lon, (int, float)
+        geometry = payload.get("geometry")
+        if not isinstance(geometry, Mapping):
+            return None
+
+        coords = geometry.get("coordinates")
+        if (
+            not isinstance(coords, Sequence)
+            or isinstance(coords, (str, bytes))
+            or len(coords) < 2
         ):
             return None
 
-        raw_ts = payload.get("timestamp") or payload.get("time")
+        lon = _as_optional_float(coords[0])
+        lat = _as_optional_float(coords[1])
+        if lat is None or lon is None:
+            return None
+
+        raw_props = payload.get("properties")
+        props: Mapping[str, object] = (
+            raw_props if isinstance(raw_props, Mapping) else {}
+        )
+
+        raw_ts = props.get("timestamp") or props.get("time")
         ts = (
             parse_ais_timestamp(raw_ts)
             if isinstance(raw_ts, (str, datetime))
             else self._clock()
         )
-        raw_sog = payload.get("sog")
-        raw_cog = payload.get("cog")
-        raw_hdg = payload.get("heading")
-        raw_name = payload.get("name")
+        sog = _as_optional_float(props.get("sog"))
+        if sog is not None and not (0.0 <= sog <= 102.2):
+            sog = None
+        cog = _as_optional_float(props.get("cog"))
+        if cog is not None and not (0.0 <= cog < 360.0):
+            cog = None
+        heading = _as_optional_float(props.get("heading"))
+        if heading is not None and not (0.0 <= heading < 360.0):
+            heading = None
+        raw_name = props.get("name")
 
         return VesselState(
             mmsi=mmsi,
-            lat=float(raw_lat),
-            lon=float(raw_lon),
-            sog=float(raw_sog) if isinstance(raw_sog, (int, float)) else None,
-            cog=float(raw_cog) if isinstance(raw_cog, (int, float)) else None,
-            heading=float(raw_hdg) if isinstance(raw_hdg, (int, float)) else None,
+            lat=lat,
+            lon=lon,
+            sog=sog,
+            cog=cog,
+            heading=heading,
             name=raw_name if isinstance(raw_name, str) else None,
             timestamp=ts,
             stale=False,
@@ -395,7 +425,7 @@ class InitialPositionResolver:
         for source in self._sources:
             try:
                 resolved = source.resolve(mmsi)
-            except (OSError, TimeoutError, ValueError):
+            except (OSError, TimeoutError, TypeError, ValueError):
                 continue
             if resolved is not None:
                 if self._store is not None and persist:

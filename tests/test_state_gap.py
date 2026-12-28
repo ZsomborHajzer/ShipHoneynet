@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -90,7 +90,7 @@ def _base_state(ts: datetime) -> VesselState:
 
 def test_staleness_threshold_is_configurable() -> None:
     """Staleness threshold can be configured directly or from environment variables."""
-    t0 = datetime(2026, 12, 7, 20, 0, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 12, 7, 20, 0, 0, tzinfo=UTC)
     state = _base_state(t0)
 
     cfg = StalenessConfig.from_env({"VESSEL_STALE_SECONDS": "30"})
@@ -122,7 +122,7 @@ def test_staleness_threshold_is_configurable() -> None:
 
 def test_gap_monitor_marks_and_clears_staleness_in_redis() -> None:
     """GapMonitor flips the Redis ``stale`` flag once the gap exceeds threshold."""
-    t0 = datetime(2026, 12, 7, 20, 0, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 12, 7, 20, 0, 0, tzinfo=UTC)
     current_time = [t0]
 
     fake = _FakeRedis()
@@ -156,7 +156,7 @@ def test_gap_monitor_marks_and_clears_staleness_in_redis() -> None:
 
 def test_initial_position_resolved_from_openwaters_rest() -> None:
     """OpenWatersRestPositionSource resolves state from a mocked REST response."""
-    t0 = datetime(2026, 12, 7, 20, 44, 42, tzinfo=timezone.utc)
+    t0 = datetime(2026, 12, 7, 20, 44, 42, tzinfo=UTC)
     seen_headers: dict[str, str] = {}
 
     def fake_fetcher(
@@ -166,14 +166,19 @@ def test_initial_position_resolved_from_openwaters_rest() -> None:
         assert timeout == pytest.approx(3.0)
         seen_headers.update(headers)
         return {
-            "mmsi": 244710742,
-            "lat": 53.433,
-            "lon": 5.774,
-            "sog": 9.5,
-            "cog": 120.0,
-            "heading": 118.0,
-            "name": "OERD",
-            "timestamp": "2026-12-07T20:44:42Z",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [5.774, 53.433],
+            },
+            "properties": {
+                "mmsi": 244710742,
+                "sog": 9.5,
+                "cog": 120.0,
+                "heading": 118.0,
+                "name": "OERD",
+                "timestamp": "2026-12-07T20:44:42Z",
+            },
         }
 
     header_val = "example-bearer-value"
@@ -187,13 +192,17 @@ def test_initial_position_resolved_from_openwaters_rest() -> None:
     assert resolved is not None
     assert resolved.position_source == "rest"
     assert resolved.lat == pytest.approx(53.433)
+    assert resolved.lon == pytest.approx(5.774)
+    assert resolved.sog == pytest.approx(9.5)
+    assert resolved.cog == pytest.approx(120.0)
+    assert resolved.heading == pytest.approx(118.0)
     assert resolved.name == "OERD"
     assert seen_headers["Authorization"] == f"Bearer {header_val}"
 
 
 def test_initial_position_fallback_chain_bbox_and_user_input() -> None:
     """Resolver falls back cleanly from failing REST to broad bbox or user input."""
-    t0 = datetime(2026, 12, 7, 20, 45, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 12, 7, 20, 45, 0, tzinfo=UTC)
 
     def failing_rest(
         url: str, headers: Mapping[str, str], timeout: float
@@ -245,3 +254,24 @@ def test_initial_position_fallback_chain_bbox_and_user_input() -> None:
     # No source knows MMSI 244000000 -> raises InitialPositionNotFoundError
     with pytest.raises(InitialPositionNotFoundError, match="244000000"):
         resolver.resolve(244000000)
+
+
+def test_resolver_falls_back_on_type_error() -> None:
+    """Resolver catches TypeError from a source and tries subsequent sources."""
+    t0 = datetime(2026, 12, 7, 20, 45, 0, tzinfo=UTC)
+
+    def bad_type_rest(
+        url: str, headers: Mapping[str, str], timeout: float
+    ) -> Mapping[str, object] | None:
+        raise TypeError("expected JSON object from OpenWaters REST endpoint")
+
+    rest_source = OpenWatersRestPositionSource(fetcher=bad_type_rest, clock=lambda: t0)
+    user_source = UserInputPositionSource(
+        [UserInitialPosition(mmsi=244710742, lat=52.1, lon=4.3, name="FALLBACK SHIP")],
+        clock=lambda: t0,
+    )
+    resolver = InitialPositionResolver([rest_source, user_source])
+
+    resolved = resolver.resolve(244710742)
+    assert resolved.position_source == "user"
+    assert resolved.name == "FALLBACK SHIP"
