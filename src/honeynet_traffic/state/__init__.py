@@ -25,12 +25,12 @@ from honeynet_traffic.state.store import (
 
 __all__ = [
     "AIS_RAW_CHANNEL",
+    "STATE_KEY_PREFIX",
+    "STATE_UPDATED_CHANNEL",
     "DynamicAISUpdate",
     "PositionSourceKind",
     "RedisHashClient",
     "RedisStateStore",
-    "STATE_KEY_PREFIX",
-    "STATE_UPDATED_CHANNEL",
     "StaticAISUpdate",
     "VesselDimensions",
     "VesselState",
