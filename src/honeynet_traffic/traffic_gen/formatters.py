@@ -67,6 +67,36 @@ def format_vtg(state: VesselState) -> str:
     )
 
 
+def format_hdg(state: VesselState) -> str:
+    """Model zero magnetic variation and leave compass deviation unknown."""
+    if state.heading is None:
+        raise ValueError("HDG requires heading")
+    return nmea_sentence(f"HCHDG,{_angle(state.heading)},,,0.0,E")
+
+
+def _satellite(prn: int, phase: float, latitude: float) -> str:
+    """Simulate a smooth sky track with stronger signals at higher elevations."""
+    elevation = round(43 + 32 * math.sin(math.radians(phase + latitude)))
+    azimuth = round(phase) % 360
+    signal = round(28 + 0.3 * elevation)
+    return f"{prn:02d},{elevation:02d},{azimuth:03d},{signal:02d}"
+
+
+def format_gsv(state: VesselState) -> str:
+    """Report four synthetic GPS satellites in one stable, ordered sky view."""
+    # Keep the first PRN stable because the VSAT header tracks only that slot.
+    # Separate periods and offsets give independent motion without stored state.
+    seconds = state.timestamp.timestamp()
+    tracks = ((2, 0, 43200), (6, 90, 39600), (12, 180, 46800), (14, 270, 41400))
+    observations = (
+        _satellite(
+            prn, offset + state.lon + 360 * (seconds % period) / period, state.lat
+        )
+        for prn, offset, period in tracks
+    )
+    return nmea_sentence("GPGSV,1,1,04," + ",".join(observations))
+
+
 def format_hdt(state: VesselState) -> str:
     """Report true heading when measured, independently of ground track."""
     if state.heading is None:
@@ -106,7 +136,11 @@ def format_snapshot(
     state: VesselState, *, depth_m: float | None = None
 ) -> tuple[str, ...]:
     """Return available sentences for one tick, without transport framing."""
-    sentences = [format_gga(state), format_rmc(state), format_vtg(state)]
+    # GSV uses the current heading, and GGA uses the latest GSV angles.
+    sentences = [format_hdg(state)] if state.heading is not None else []
+    sentences.extend(
+        (format_gsv(state), format_gga(state), format_rmc(state), format_vtg(state))
+    )
     if state.heading is not None:
         sentences.append(format_hdt(state))
     if state.rot is not None and abs(state.rot) != 127:

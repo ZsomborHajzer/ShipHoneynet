@@ -60,7 +60,7 @@ def test_reference_sentences(state: VesselState) -> None:
     )
     for _ in range(2):
         sentences = format_snapshot(state, depth_m=18.3)
-        assert sentences == expected
+        assert sentences[2:] == expected
         for sentence in sentences:
             _fields(sentence)
     assert state == original
@@ -72,7 +72,7 @@ def test_fix_flags(state: VesselState, source: PositionSourceKind, stale: bool) 
     """Keep the virtual receiver's quality, status and modes synchronized."""
     state.position_source = source
     state.stale = stale
-    gga, rmc, vtg = map(_fields, format_snapshot(state)[:3])
+    gga, rmc, vtg = map(_fields, format_snapshot(state)[2:5])
     expected = ("7", "V", "M") if source == "user" else ("1", "A", "A")
     assert (gga[6], rmc[2], rmc[-1]) == (("6", "V", "E") if stale else expected)
     assert vtg[-1] == rmc[-1]
@@ -123,7 +123,9 @@ def test_boundaries(state: VesselState) -> None:
 def test_zero_readings(state: VesselState) -> None:
     """Retain measured zeros in every instrument."""
     state.lat = state.lon = state.sog = state.cog = state.heading = state.rot = 0.0
-    gga, rmc, vtg, hdt, rot, dpt, dbt = map(_fields, format_snapshot(state, depth_m=0))
+    gga, rmc, vtg, hdt, rot, dpt, dbt = map(
+        _fields, format_snapshot(state, depth_m=0)[2:]
+    )
     assert gga[2:6] == ["0000.0000", "N", "00000.0000", "E"]
     assert rmc[7:9] == ["0.0", "0.0"]
     assert vtg[1] == vtg[5] == vtg[7] == hdt[1] == dpt[1] == "0.0"
@@ -136,6 +138,8 @@ def test_missing_turn_and_depth(state: VesselState, raw: float | None) -> None:
     """Omit unavailable readings without using draught for a sounding."""
     state.rot, state.draught = raw, 6.0
     assert [_fields(s)[0] for s in format_snapshot(state)] == [
+        "HCHDG",
+        "GPGSV",
         "GPGGA",
         "GPRMC",
         "GPVTG",
@@ -149,7 +153,7 @@ def test_missing_heading_and_motion(state: VesselState) -> None:
     """Retain a numeric turn and leave unknown speed and course empty."""
     state.heading = state.sog = state.cog = None
     state.rot = 10
-    _, rmc, vtg, rot = map(_fields, format_snapshot(state))
+    _, _, rmc, vtg, rot = map(_fields, format_snapshot(state))
     assert rmc[7:9] == ["", ""]
     assert vtg[1:9] == ["", "T", "", "M", "", "N", "", "K"]
     assert rot == ["GPROT", "4.46", "A"]
