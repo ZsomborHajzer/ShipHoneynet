@@ -269,6 +269,8 @@ def test_redis_state_store_round_trip_on_real_redis(
 
     assert removed is True
     assert store.read_state(mmsi) is None
+
+
 def test_static_field_timestamps_round_trip_and_validation() -> None:
     """static_field_timestamps round-trip via JSON/Redis and enforce invariants."""
     cet = timezone(timedelta(hours=1))
