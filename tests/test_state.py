@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from pydantic import ValidationError
@@ -93,7 +93,7 @@ class _InMemoryRedisClient:
 
 def _utc(hour: int, minute: int = 0, second: int = 0) -> datetime:
     """Build a UTC datetime on 2026-12-07."""
-    return datetime(2026, 12, 7, hour, minute, second, tzinfo=timezone.utc)
+    return datetime(2026, 12, 7, hour, minute, second, tzinfo=UTC)
 
 
 def test_full_state_lifecycle_with_redis_merge_and_stale_recovery() -> None:
@@ -266,7 +266,7 @@ def test_openwaters_parser_malformed_and_unsupported_edge_cases() -> None:
     """Malformed, out-of-range, or unsupported AIS events return None cleanly."""
     assert parse_ais_timestamp(_utc(20, 0, 0)) == _utc(20, 0, 0)
     assert parse_ais_timestamp("2026-12-07T20:00:00.123456789+00:00") == datetime(
-        2026, 12, 7, 20, 0, 0, 123456, tzinfo=timezone.utc
+        2026, 12, 7, 20, 0, 0, 123456, tzinfo=UTC
     )
 
     # Missing message body, invalid MMSI, missing time, unsupported MessageID
