@@ -228,3 +228,63 @@ def test_state_key_rejects_invalid_mmsi() -> None:
     assert state_key(244710742) == "state:244710742"
     with pytest.raises(ValueError, match="9-digit"):
         state_key(42)
+
+
+def test_static_field_timestamps_round_trip_and_validation() -> None:
+    """static_field_timestamps round-trip via JSON/Redis and enforce invariants."""
+    cet = timezone(timedelta(hours=1))
+    ts_utc = datetime(2026, 12, 7, 20, 45, 0, tzinfo=UTC)
+    ts_cet = datetime(2026, 12, 7, 21, 45, 0, tzinfo=cet)
+
+    state = _sample_state().model_copy(update={"static_field_timestamps": {}})
+    state = VesselState.model_validate(
+        {
+            **state.model_dump(),
+            "static_field_timestamps": {"name": ts_cet, "callsign": ts_utc},
+        }
+    )
+    assert state.static_field_timestamps == {"name": ts_utc, "callsign": ts_utc}
+
+    # JSON round-trip
+    assert VesselState.model_validate_json(state.model_dump_json()) == state
+
+    # Redis mapping & store round-trip
+    mapping = state.to_redis_mapping()
+    assert mapping["static_field_timestamps"] != ""
+    assert VesselState.from_redis_mapping(mapping) == state
+
+    fake = InMemoryRedis()
+    store = RedisStateStore(fake)
+    store.write_state(state)
+    assert store.read_state(state.mmsi) == state
+
+    # Legacy hash missing static_field_timestamps defaults to {}
+    legacy_mapping = dict(mapping)
+    del legacy_mapping["static_field_timestamps"]
+    assert VesselState.from_redis_mapping(legacy_mapping).static_field_timestamps == {}
+
+    # Reject unknown static field key
+    with pytest.raises(ValidationError, match="unknown static field timestamp key"):
+        VesselState(
+            mmsi=244710742,
+            lat=53.43,
+            lon=5.77,
+            timestamp=ts_utc,
+            static_field_timestamps={"lat": ts_utc},
+        )
+
+    # Reject naive timestamp
+    with pytest.raises(ValidationError, match="timezone-aware"):
+        VesselState(
+            mmsi=244710742,
+            lat=53.43,
+            lon=5.77,
+            timestamp=ts_utc,
+            static_field_timestamps={"name": datetime(2026, 12, 7, 20, 45, 0)},
+        )
+
+    # Reject malformed non-object JSON in Redis mapping
+    bad_mapping = dict(mapping)
+    bad_mapping["static_field_timestamps"] = '["not-an-object"]'
+    with pytest.raises(TypeError, match="JSON object"):
+        VesselState.from_redis_mapping(bad_mapping)

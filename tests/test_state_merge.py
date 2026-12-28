@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
 
 import pytest
 
 from honeynet_traffic.state import (
     DynamicAISUpdate,
+    RedisStateStore,
     StaticAISUpdate,
     VesselDimensions,
     VesselStateMerger,
@@ -15,6 +17,55 @@ from honeynet_traffic.state import (
     merge_static_update,
     parse_openwaters_message,
 )
+from honeynet_traffic.state.store import RedisFieldKey, RedisFieldValue
+
+
+class _InMemoryRedis:
+    """Minimal in-memory Redis hash/pubsub fake for restart persistence tests."""
+
+    def __init__(self) -> None:
+        """Initialize empty hash storage."""
+        self.hashes: dict[str, dict[str, str]] = {}
+
+    def hset(
+        self,
+        name: str,
+        key: str | None = None,
+        value: str | None = None,
+        mapping: Mapping[RedisFieldKey, RedisFieldValue] | None = None,
+    ) -> int:
+        """Store fields in an in-memory hash."""
+        bucket = self.hashes.setdefault(name, {})
+        if key is not None and value is not None:
+            bucket[key] = value
+        if mapping is not None:
+            for field, field_value in mapping.items():
+                field_str = (
+                    field.decode("utf-8") if isinstance(field, bytes) else str(field)
+                )
+                val_str = (
+                    field_value.decode("utf-8")
+                    if isinstance(field_value, bytes)
+                    else str(field_value)
+                )
+                bucket[field_str] = val_str
+        return len(bucket)
+
+    def hgetall(self, name: str) -> dict[str, str]:
+        """Return all fields stored under ``name``."""
+        return dict(self.hashes.get(name, {}))
+
+    def delete(self, *names: str) -> int:
+        """Remove keys from storage."""
+        return sum(1 for name in names if self.hashes.pop(name, None) is not None)
+
+    def expire(self, name: str, time: int) -> bool:
+        """Accept TTL configuration."""
+        return name in self.hashes
+
+    def publish(self, channel: str, message: str) -> int:
+        """Accept pub/sub publishes."""
+        return 1
 
 
 def _ts(hour: int, minute: int = 0, second: int = 0) -> datetime:
@@ -333,3 +384,72 @@ def test_missing_heading_speed_and_course_preserve_previous_values() -> None:
     assert after_sentinels.cog == pytest.approx(120.0)
     assert after_sentinels.rot == pytest.approx(1.5)
     assert after_sentinels.nav_status == 0
+
+
+def test_static_field_timestamps_survive_restart_in_redis() -> None:
+    """Older static values cannot overwrite newer ones after restarting the merger."""
+    fake = _InMemoryRedis()
+    store = RedisStateStore(fake)
+
+    merger_before = VesselStateMerger(store=store)
+    merger_before.apply_dynamic(
+        DynamicAISUpdate(
+            mmsi=244710742,
+            lat=53.433,
+            lon=5.774,
+            sog=10.0,
+            cog=150.0,
+            heading=149.0,
+            timestamp=_ts(20, 44, 0),
+        )
+    )
+    merger_before.apply_static(
+        StaticAISUpdate(
+            mmsi=244710742,
+            name="NEW NAME",
+            timestamp=_ts(20, 45, 0),
+            message_id=5,
+        )
+    )
+
+    persisted_before = store.read_state(244710742)
+    assert persisted_before is not None
+    assert persisted_before.name == "NEW NAME"
+    assert persisted_before.static_field_timestamps["name"] == _ts(20, 45, 0)
+
+    # Simulate process restart with a fresh merger (empty in-memory caches)
+    merger_after = VesselStateMerger(store=store)
+    after_older = merger_after.apply_static(
+        StaticAISUpdate(
+            mmsi=244710742,
+            name="OLD NAME",
+            callsign="PE7941",
+            timestamp=_ts(20, 41, 0),
+            message_id=5,
+        )
+    )
+    assert after_older is not None
+    assert after_older.name == "NEW NAME"
+    assert after_older.callsign == "PE7941"
+
+    persisted_after_older = store.read_state(244710742)
+    assert persisted_after_older == after_older
+    assert persisted_after_older is not None
+    assert persisted_after_older.static_field_timestamps["name"] == _ts(20, 45, 0)
+    assert persisted_after_older.static_field_timestamps["callsign"] == _ts(20, 41, 0)
+
+    after_newer = merger_after.apply_static(
+        StaticAISUpdate(
+            mmsi=244710742,
+            name="NEWEST NAME",
+            timestamp=_ts(20, 46, 0),
+            message_id=5,
+        )
+    )
+    assert after_newer is not None
+    assert after_newer.name == "NEWEST NAME"
+    assert after_newer.callsign == "PE7941"
+    persisted_after_newer = store.read_state(244710742)
+    assert persisted_after_newer is not None
+    assert persisted_after_newer.name == "NEWEST NAME"
+    assert persisted_after_newer.static_field_timestamps["name"] == _ts(20, 46, 0)

@@ -333,24 +333,32 @@ def merge_static_update(
 ) -> VesselState:
     """Merge a static AIS update (Types 5/24) without overwriting fields with None.
 
-    When ``field_timestamps`` is supplied, an out-of-order static update only
+    Uses the newer timestamp from ``current.static_field_timestamps`` and
+    ``field_timestamps`` (when supplied) so an out-of-order static update only
     overwrites a field if the incoming timestamp is at least as recent as the
     recorded timestamp for that field (or the current field value is ``None``).
+    Accepted updates advance ``static_field_timestamps`` on the returned state.
     """
     if current.mmsi != update.mmsi:
         raise ValueError(
             f"MMSI mismatch: state has {current.mmsi}, update has {update.mmsi}"
         )
 
+    merged_timestamps: dict[str, datetime] = dict(current.static_field_timestamps)
     updates: dict[str, object] = {}
     for field_name in _STATIC_FIELDS:
         incoming = getattr(update, field_name)
         if incoming is None:
             continue
         existing = getattr(current, field_name)
-        recorded_ts = (
+        state_ts = current.static_field_timestamps.get(field_name)
+        caller_ts = (
             field_timestamps.get(field_name) if field_timestamps is not None else None
         )
+        if state_ts is not None and caller_ts is not None:
+            recorded_ts: datetime | None = max(state_ts, caller_ts)
+        else:
+            recorded_ts = state_ts if state_ts is not None else caller_ts
         if (
             existing is not None
             and recorded_ts is not None
@@ -358,10 +366,16 @@ def merge_static_update(
         ):
             continue
         updates[field_name] = incoming
+        merged_timestamps[field_name] = (
+            update.timestamp
+            if recorded_ts is None or update.timestamp >= recorded_ts
+            else recorded_ts
+        )
 
     if not updates:
         return current
 
+    updates["static_field_timestamps"] = merged_timestamps
     if received_at is not None:
         updates["last_updated_at"] = _ensure_utc(received_at)
 
@@ -386,6 +400,8 @@ class VesselStateMerger:
             loaded = self._store.read_state(mmsi)
             if loaded is not None:
                 self._states[mmsi] = loaded
+                if loaded.static_field_timestamps:
+                    self._static_timestamps[mmsi] = dict(loaded.static_field_timestamps)
                 return loaded
         return None
 
@@ -451,18 +467,14 @@ class VesselStateMerger:
         received_at: datetime | None = None,
     ) -> VesselState:
         """Merge a static update into ``current`` and advance per-field timestamps."""
-        field_ts = self._static_timestamps.setdefault(update.mmsi, {})
+        field_ts = self._static_timestamps.setdefault(
+            update.mmsi, dict(current.static_field_timestamps)
+        )
         merged = merge_static_update(
             current,
             update,
             field_timestamps=field_ts,
             received_at=received_at,
         )
-        for field_name in _STATIC_FIELDS:
-            incoming = getattr(update, field_name)
-            if incoming is None:
-                continue
-            prev_ts = field_ts.get(field_name)
-            if prev_ts is None or update.timestamp >= prev_ts:
-                field_ts[field_name] = update.timestamp
+        field_ts.update(merged.static_field_timestamps)
         return merged
