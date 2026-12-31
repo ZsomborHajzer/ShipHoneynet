@@ -7,7 +7,13 @@ name = "honeynet-traffic"
 version = "0.1.0"
 description = "Live maritime traffic simulation for the ship honeynet"
 requires-python = ">=3.12"
-dependencies = ["pyais>=3.3.1,<4", "pydantic>=2,<3", "redis>=5"]
+dependencies = [
+    "fastapi>=0.115",
+    "pyais>=3.3.1,<4",
+    "pydantic>=2,<3",
+    "redis>=5",
+    "uvicorn>=0.32",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -18,6 +24,9 @@ dev = [
     "pytest-cov>=7.0",
     "pre-commit>=4.0",
 ]
+
+[tool.setuptools.package-data]
+"honeynet_traffic.web_api" = ["static/*"]
 
 [tool.ruff]
 line-length = 88
