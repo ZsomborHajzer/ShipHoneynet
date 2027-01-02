@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ShipHoneynet control panel</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; max-width: 40rem; }
+    section { margin-top: 1.5rem; }
+    .error { color: #a40000; min-height: 1.2rem; }
+    dl { display: grid; grid-template-columns: 10rem 1fr; gap: 0.3rem 1rem; }
+    dt { font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Control panel</h1>
+  <form id="mmsi-form">
+    <label for="mmsi">MMSI</label>
+    <input id="mmsi" name="mmsi" maxlength="9">
+    <button type="submit">Submit</button>
+  </form>
+  <p>
+    <button id="start" type="button">Start</button>
+    <button id="stop" type="button">Stop</button>
+  </p>
+  <p id="error" class="error"></p>
+  <section>
+    <h2>Status</h2>
+    <dl>
+      <dt>Simulation</dt><dd id="running">-</dd>
+      <dt>Network</dt><dd id="network">-</dd>
+      <dt>MMSI</dt><dd id="shown-mmsi">-</dd>
+      <dt>Position</dt><dd id="position">-</dd>
+      <dt>Navigation</dt><dd id="navigation">-</dd>
+    </dl>
+  </section>
+  <script>
+    const errorBox = document.getElementById("error");
+
+    async function readError(response) {
+      const body = await response.json();
+      return body.detail || "Request failed.";
+    }
+
+    document.getElementById("mmsi-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      errorBox.textContent = "";
+      const response = await fetch("/api/mmsi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mmsi: document.getElementById("mmsi").value }),
+      });
+      if (!response.ok) errorBox.textContent = await readError(response);
+    });
+
+    async function send(path) {
+      errorBox.textContent = "";
+      const response = await fetch(path, { method: "POST" });
+      if (!response.ok) errorBox.textContent = await readError(response);
+    }
+
+    document.getElementById("start").onclick = () => send("/api/start");
+    document.getElementById("stop").onclick = () => send("/api/stop");
+
+    function show(value) {
+      return value === null || value === undefined || value === "" ? "-" : value;
+    }
+
+    async function refresh() {
+      const response = await fetch("/api/status");
+      if (!response.ok) return;
+      const body = await response.json();
+      document.getElementById("running").textContent = body.running ? "Running" : "Stopped";
+      document.getElementById("network").textContent = show(body.network_status);
+      document.getElementById("shown-mmsi").textContent = show(body.mmsi);
+      document.getElementById("position").textContent = body.position
+        ? body.position.lat + ", " + body.position.lon
+        : "-";
+      document.getElementById("navigation").textContent = body.navigation
+        ? show(body.navigation.name)
+          + ", heading " + show(body.navigation.heading)
+          + ", speed " + show(body.navigation.sog)
+          + ", course " + show(body.navigation.cog)
+          + ", destination " + show(body.navigation.destination)
+        : "-";
+    }
+
+    refresh();
+    setInterval(refresh, 1000);
+  </script>
+</body>
+</html>
