@@ -20,6 +20,7 @@ repos:
           - pytest>=9.0
           - pyais>=3.3.1,<4
           - pydantic>=2,<3
+          - pynmea2>=1.19,<2
           - redis>=5
           - fastapi>=0.115
           - uvicorn>=0.32
