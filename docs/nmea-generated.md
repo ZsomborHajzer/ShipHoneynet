@@ -23,24 +23,31 @@ MMSI directly and label source by channel. Raw observations use `ais:raw`.
 
 ## Publishing
 
-Pass the P2-1 iterator to the publisher for one selected vessel.
+Start one generator per selected vessel using a synchronous Redis client.
+The caller owns the client and can cancel the task to stop generation.
 
 ```python
-from honeynet_traffic.traffic_gen import vessel_ticks
-from honeynet_traffic.traffic_gen.publisher import publish_traffic
+from honeynet_traffic.traffic_gen.runner import run_traffic
 
-await publish_traffic(
+await run_traffic(
     redis_client,
-    vessel_ticks(state_store, mmsi, interval_seconds=1.0),
-    format_nmea=format_snapshot,  # Optional until the NMEA formatters are available.
+    mmsi,
+    interval_seconds=1.0,
     static_interval_seconds=360.0,
 )
 ```
 
-`format_snapshot` receives the tick's `VesselState` and returns zero or more
-checksummed NMEA sentences. AIS remains available when this formatter is
-omitted. No publication occurs before the first usable state. A gap in AIS
-fixes leaves the P2-1 prediction running at the configured interval.
+`run_traffic` reads `state:<mmsi>` through `RedisStateStore` and passes
+`vessel_ticks` and `format_snapshot` to `publish_traffic`. It waits for the
+first usable state and continues projecting through AIS gaps. Direct callers
+of `publish_traffic` can still omit the formatter for AIS only or supply a
+custom formatter.
+
+Each tick uses one UTC snapshot for both protocols. The formatter supplies
+each checksum once. NMEA order is HDG, GSV, GGA, RMC, VTG, HDT, ROT. Missing
+heading omits HDG and HDT. ROT converts signed AIS codes to degrees per
+minute and skips missing or direction-only codes (±127). The runner has no
+depth source, so DPT and DBT are omitted.
 
 The publisher sends a Type 1 report once per tick, then the two Type 5
 fragments when due, followed by any NMEA sentences in formatter order. Type 5
@@ -62,3 +69,17 @@ waits for the subscription acknowledgement, and checks delivery of AIS and
 NMEA messages. Use a separate test instance because Pub/Sub channels are
 shared across Redis database numbers. The shared CI fixture can provide this
 URL when running the test.
+
+## Integration handoffs
+
+- P4-3 publishes start, stop and MMSI selection commands. Coordinate the
+  traffic-gen listener with M5 before P5-1 deployment. Its ownership is
+  still open. It should cancel and await the previous task before starting
+  another vessel. Calling the runner does not subscribe to commands.
+- P2-6 still needs a passing Redis test in CI. M6 supplies the isolated
+  fixture and test URL. Without the URL the integration test skips.
+- For P5-3, compare decoded values with the tick snapshot at protocol
+  precision. AIS second 62 marks a projected position. NMEA uses UTC tick
+  time and switches to estimated mode when the snapshot is stale. Use the
+  JSON timestamp to correlate reports. The recorded-trace test with VSAT
+  output remains part of P5-3.
